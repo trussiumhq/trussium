@@ -3,7 +3,7 @@
 import base64
 import binascii
 from enum import StrEnum
-from typing import Annotated, Literal, Self
+from typing import Annotated, Any, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -89,11 +89,58 @@ ChatContentPart = Annotated[
 ]
 
 
+class ChatToolDefinition(_ChatContract):
+    """Provider-neutral function tool definition exposed to the model."""
+
+    name: NonBlankString
+    description: NonBlankString | None = None
+    parameters: dict[str, Any] = Field(
+        default_factory=lambda: {"type": "object", "properties": {}}
+    )
+    strict: bool | None = None
+
+
+class ChatToolCall(_ChatContract):
+    """A normalized tool invocation emitted by an assistant message."""
+
+    id: NonBlankString
+    name: NonBlankString
+    arguments: dict[str, Any] = Field(default_factory=dict)
+
+
 class ChatMessage(_ChatContract):
     """A normalized message in a chat conversation."""
 
     role: ChatRole
-    content: NonBlankString | Annotated[list[ChatContentPart], Field(min_length=1)]
+    content: NonBlankString | Annotated[list[ChatContentPart], Field(min_length=1)] | None = None
+    tool_calls: Annotated[list[ChatToolCall], Field(min_length=1)] | None = None
+    tool_call_id: NonBlankString | None = None
+
+    @model_validator(mode="after")
+    def validate_message_shape(self) -> Self:
+        """Enforce role-specific content and tool-call invariants."""
+        if self.role == ChatRole.TOOL:
+            if self.tool_call_id is None:
+                raise ValueError("tool_call_id is required for tool messages")
+            if self.content is None:
+                raise ValueError("content is required for tool messages")
+            if self.tool_calls is not None:
+                raise ValueError("tool_calls is only allowed on assistant messages")
+            return self
+
+        if self.tool_call_id is not None:
+            raise ValueError("tool_call_id is only allowed on tool messages")
+
+        if self.role == ChatRole.ASSISTANT:
+            if self.content is None and self.tool_calls is None:
+                raise ValueError("assistant message requires content or tool_calls")
+            return self
+
+        if self.content is None:
+            raise ValueError("content is required for system and user messages")
+        if self.tool_calls is not None:
+            raise ValueError("tool_calls is only allowed on assistant messages")
+        return self
 
 
 class ChatCompletionRequest(_ChatContract):
@@ -101,6 +148,7 @@ class ChatCompletionRequest(_ChatContract):
 
     model: NonBlankString
     messages: list[ChatMessage] = Field(min_length=1)
+    tools: Annotated[list[ChatToolDefinition], Field(min_length=1)] | None = None
     temperature: float | None = Field(
         default=None,
         ge=0,

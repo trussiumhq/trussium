@@ -27,16 +27,15 @@ from trussium.capabilities.chat import (
     ChatStreamEvent,
     ChatStreamStartEvent,
     ChatTextContentPart,
+    ChatToolCall,
+    ChatToolDefinition,
     FinishReason,
 )
 from trussium.capabilities.errors import (
     CapabilityErrorCategory,
     CapabilityExecutionError,
 )
-from trussium.providers.openai import (
-    OpenAIChatCapability,
-    OpenAIProviderError,
-)
+from trussium.providers.openai import OpenAIChatCapability
 
 
 @dataclass(frozen=True)
@@ -360,20 +359,108 @@ def test_complete_normalizes_length_finish_reason() -> None:
     assert response.choices[0].finish_reason is FinishReason.LENGTH
 
 
-def test_tool_role_is_rejected() -> None:
-    """Tool messages should wait for explicit tool contracts."""
-    resource = FakeResponsesResource()
+@dataclass(frozen=True)
+class FakeFunctionCallOutputItem:
+    """Fake OpenAI Responses API function_call output item."""
+
+    call_id: str
+    name: str
+    arguments: str
+    type: str = "function_call"
+
+
+def test_tool_call_and_tool_result_round_trip() -> None:
+    """OpenAIChatCapability should map tool definitions, tool calls, and tool results."""
+    tool_response = FakeResponse(
+        id="resp-tool-1",
+        model="test-model",
+        output_text="",
+        usage=FakeUsage(input_tokens=12, output_tokens=8, total_tokens=20),
+    )
+    object.__setattr__(
+        tool_response,
+        "output",
+        [
+            FakeFunctionCallOutputItem(
+                call_id="call_abc",
+                name="screenshot",
+                arguments='{"full_page": true}',
+            )
+        ],
+    )
+    resource = FakeResponsesResource(response=tool_response)
     adapter = create_adapter(resource)
 
-    with pytest.raises(
-        OpenAIProviderError,
-        match="tool messages are not supported",
-    ):
-        asyncio.run(
-            adapter.complete(
-                create_request(role=ChatRole.TOOL),
+    first_request = ChatCompletionRequest(
+        model="test-model",
+        tools=[
+            ChatToolDefinition(
+                name="screenshot",
+                description="Capture the current browser viewport.",
+                parameters={
+                    "type": "object",
+                    "properties": {"full_page": {"type": "boolean"}},
+                },
             )
-        )
+        ],
+        messages=[ChatMessage(role=ChatRole.USER, content="Take a screenshot.")],
+    )
+    first_result = asyncio.run(adapter.complete(first_request))
+
+    assert first_result.choices[0].finish_reason is FinishReason.TOOL_CALL
+    assert first_result.choices[0].message.tool_calls == [
+        ChatToolCall(id="call_abc", name="screenshot", arguments={"full_page": True})
+    ]
+    assert resource.last_request is not None
+    assert resource.last_request["tools"] == [
+        {
+            "type": "function",
+            "name": "screenshot",
+            "parameters": {
+                "type": "object",
+                "properties": {"full_page": {"type": "boolean"}},
+            },
+            "strict": False,
+            "description": "Capture the current browser viewport.",
+        }
+    ]
+
+    follow_up_items = OpenAIChatCapability._build_input(
+        [
+            ChatMessage(role=ChatRole.USER, content="Take a screenshot."),
+            first_result.choices[0].message,
+            ChatMessage(
+                role=ChatRole.TOOL,
+                tool_call_id="call_abc",
+                content=[
+                    ChatTextContentPart(text="Captured viewport."),
+                    ChatImageContentPart(data="aGVsbG8=", media_type="image/png"),
+                ],
+            ),
+        ]
+    )
+
+    assert follow_up_items == [
+        {"role": "user", "content": "Take a screenshot."},
+        {
+            "type": "function_call",
+            "call_id": "call_abc",
+            "name": "screenshot",
+            "arguments": '{"full_page": true}',
+        },
+        {
+            "type": "function_call_output",
+            "call_id": "call_abc",
+            "output": [
+                {"type": "input_text", "text": "Captured viewport."},
+                {
+                    "type": "input_image",
+                    "image_url": "data:image/png;base64,aGVsbG8=",
+                    "detail": "auto",
+                },
+            ],
+        },
+    ]
 
 
 def test_stream_injects_active_trace_context_per_request() -> None:
