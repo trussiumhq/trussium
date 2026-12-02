@@ -2,6 +2,15 @@
 
 <!-- version list -->
 
+## v1.32.1 (2026-12-02)
+
+### Bug Fixes
+
+- **ci**: Fall back to GITHUB_TOKEN in release workflow
+  ([#507](https://github.com/trussiumhq/trussium/pull/507),
+  [`fe80886`](https://github.com/trussiumhq/trussium/commit/fe808864935936981bfe9b311086227c05600992))
+
+
 ## v1.32.0 (2026-12-02)
 
 ### Features
