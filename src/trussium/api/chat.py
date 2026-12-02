@@ -185,7 +185,7 @@ async def create_chat_completion(
 
     return JSONResponse(
         status_code=status.HTTP_200_OK,
-        content=completion.model_dump(mode="json"),
+        content=completion.model_dump(mode="json", exclude_none=True),
     )
 
 

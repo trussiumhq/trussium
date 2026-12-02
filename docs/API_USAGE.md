@@ -51,6 +51,37 @@ curl http://127.0.0.1:9000/v1/chat/completions \
   }'
 ```
 
+### Tool calling and tool results
+
+Pass function `tools` on `POST /v1/chat/completions`, inspect `choices[0].message.tool_calls`
+when `finish_reason` is `"tool_call"`, and send results back with `role: "tool"` and
+`tool_call_id` (supporting both plain strings and multimodal text/image parts):
+
+```json
+{
+  "model": "gpt-4.1-mini",
+  "tools": [
+    {
+      "name": "read_file",
+      "description": "Read a file from the workspace",
+      "parameters": {
+        "type": "object",
+        "properties": {"path": {"type": "string"}},
+        "required": ["path"]
+      }
+    }
+  ],
+  "messages": [
+    {"role": "user", "content": "Read README.md"},
+    {
+      "role": "assistant",
+      "tool_calls": [{"id": "call_1", "name": "read_file", "arguments": {"path": "README.md"}}]
+    },
+    {"role": "tool", "tool_call_id": "call_1", "content": "# Trussium"}
+  ]
+}
+```
+
 ## Provider examples
 
 Trussium keeps provider adapters behind one normalized API. Use the built-in

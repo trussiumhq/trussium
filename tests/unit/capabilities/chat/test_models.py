@@ -13,6 +13,8 @@ from trussium.capabilities.chat import (
     ChatStreamDeltaEvent,
     ChatStreamEvent,
     ChatTextContentPart,
+    ChatToolCall,
+    ChatToolDefinition,
     FinishReason,
     TokenUsage,
 )
@@ -260,5 +262,70 @@ def test_chat_message_rejects_invalid_multimodal_content(
     payload: dict[str, object],
 ) -> None:
     """Invalid multimodal content parts should be rejected."""
+    with pytest.raises(ValidationError):
+        ChatMessage.model_validate(payload)
+
+
+def test_chat_request_accepts_tool_definitions_and_tool_round_trip() -> None:
+    """ChatCompletionRequest and ChatMessage should support tool calls and tool results."""
+    request = ChatCompletionRequest(
+        model="trussium-default",
+        tools=[
+            ChatToolDefinition(
+                name="read_file",
+                description="Read a workspace file.",
+                parameters={
+                    "type": "object",
+                    "properties": {"path": {"type": "string"}},
+                    "required": ["path"],
+                },
+                strict=True,
+            )
+        ],
+        messages=[
+            ChatMessage(role=ChatRole.USER, content="Read README.md"),
+            ChatMessage(
+                role=ChatRole.ASSISTANT,
+                tool_calls=[
+                    ChatToolCall(
+                        id="call_1",
+                        name="read_file",
+                        arguments={"path": "README.md"},
+                    )
+                ],
+            ),
+            ChatMessage(
+                role=ChatRole.TOOL,
+                tool_call_id="call_1",
+                content="# Trussium",
+            ),
+        ],
+    )
+
+    assert request.tools is not None
+    assert request.tools[0].name == "read_file"
+    assert request.messages[1].tool_calls is not None
+    assert request.messages[1].tool_calls[0].id == "call_1"
+    assert request.messages[2].tool_call_id == "call_1"
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"role": "tool", "content": "result"},
+        {"role": "tool", "tool_call_id": "call_1"},
+        {"role": "user", "content": "hi", "tool_call_id": "call_1"},
+        {
+            "role": "user",
+            "content": "hi",
+            "tool_calls": [{"id": "call_1", "name": "f", "arguments": {}}],
+        },
+        {"role": "assistant"},
+    ],
+)
+def test_chat_message_rejects_invalid_tool_combinations(
+    payload: dict[str, object],
+) -> None:
+    """Invalid combinations of role, content, tool_calls, and tool_call_id should fail."""
     with pytest.raises(ValidationError):
         ChatMessage.model_validate(payload)

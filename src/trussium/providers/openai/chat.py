@@ -1,7 +1,8 @@
 """OpenAI chat capability adapter."""
 
+import json
 from collections.abc import AsyncIterator, Mapping
-from typing import Literal
+from typing import Any, Literal
 
 from openai import (
     APIConnectionError,
@@ -16,12 +17,15 @@ from openai import (
 )
 from openai.types.responses import (
     EasyInputMessageParam,
+    FunctionToolParam,
     Response,
+    ResponseFunctionToolCallParam,
     ResponseInputContentParam,
     ResponseInputImageParam,
     ResponseInputParam,
     ResponseInputTextParam,
 )
+from openai.types.responses.response_input_param import FunctionCallOutput
 
 from trussium.capabilities.chat import (
     ChatCompletionChoice,
@@ -37,6 +41,8 @@ from trussium.capabilities.chat import (
     ChatStreamEvent,
     ChatStreamStartEvent,
     ChatTextContentPart,
+    ChatToolCall,
+    ChatToolDefinition,
     FinishReason,
     TokenUsage,
 )
@@ -86,15 +92,19 @@ class OpenAIChatCapability:
             OpenAIProviderError: When the response cannot be normalized.
         """
         try:
-            response = await self._client.responses.create(
-                model=request.model,
-                input=self._build_input(request.messages),
-                max_output_tokens=request.max_output_tokens,
-                temperature=request.temperature,
-                store=False,
-                stream=False,
-                extra_headers=outbound_trace_context_headers(),
-            )
+            create_kwargs: dict[str, Any] = {
+                "model": request.model,
+                "input": self._build_input(request.messages),
+                "max_output_tokens": request.max_output_tokens,
+                "temperature": request.temperature,
+                "store": False,
+                "stream": False,
+                "extra_headers": outbound_trace_context_headers(),
+            }
+            if request.tools is not None:
+                create_kwargs["tools"] = self._build_tools(request.tools)
+
+            response = await self._client.responses.create(**create_kwargs)
         except APIError as error:
             raise self._normalize_api_error(error) from error
 
@@ -108,15 +118,19 @@ class OpenAIChatCapability:
         response_id: str | None = None
 
         try:
-            stream = await self._client.responses.create(
-                model=request.model,
-                input=self._build_input(request.messages),
-                max_output_tokens=request.max_output_tokens,
-                temperature=request.temperature,
-                store=False,
-                stream=True,
-                extra_headers=outbound_trace_context_headers(),
-            )
+            stream_kwargs: dict[str, Any] = {
+                "model": request.model,
+                "input": self._build_input(request.messages),
+                "max_output_tokens": request.max_output_tokens,
+                "temperature": request.temperature,
+                "store": False,
+                "stream": True,
+                "extra_headers": outbound_trace_context_headers(),
+            }
+            if request.tools is not None:
+                stream_kwargs["tools"] = self._build_tools(request.tools)
+
+            stream = await self._client.responses.create(**stream_kwargs)
 
             try:
                 async for event in stream:
@@ -235,11 +249,12 @@ class OpenAIChatCapability:
         """Translate an OpenAI response into a normalized response."""
         self._ensure_successful_response(response)
 
-        content = response.output_text
+        content = response.output_text or None
+        tool_calls = self._normalize_tool_calls(response)
 
-        if not content:
+        if not content and not tool_calls:
             raise OpenAIProviderError(
-                f"{self.provider_display_name} returned a response without text content"
+                f"{self.provider_display_name} returned a response without text or tool calls"
             )
 
         return ChatCompletionResponse(
@@ -252,35 +267,114 @@ class OpenAIChatCapability:
                     message=ChatMessage(
                         role=ChatRole.ASSISTANT,
                         content=content,
+                        tool_calls=tool_calls or None,
                     ),
-                    finish_reason=self._normalize_finish_reason(response),
+                    finish_reason=self._normalize_finish_reason(
+                        response,
+                        has_tool_calls=bool(tool_calls),
+                    ),
                 )
             ],
             usage=self._normalize_usage(response),
         )
 
+    def _normalize_tool_calls(self, response: Response) -> list[ChatToolCall]:
+        """Extract normalized tool calls from OpenAI response output items."""
+        calls: list[ChatToolCall] = []
+        output_items = getattr(response, "output", None) or []
+
+        for item in output_items:
+            if getattr(item, "type", None) != "function_call":
+                continue
+            raw_arguments = getattr(item, "arguments", "{}")
+            try:
+                parsed = json.loads(raw_arguments) if raw_arguments else {}
+            except (TypeError, ValueError) as exc:
+                raise OpenAIProviderError(
+                    f"{self.provider_display_name} returned invalid tool call arguments"
+                ) from exc
+            if not isinstance(parsed, dict):
+                raise OpenAIProviderError(
+                    f"{self.provider_display_name} tool call arguments must decode to an object"
+                )
+            calls.append(
+                ChatToolCall(
+                    id=str(item.call_id),
+                    name=str(item.name),
+                    arguments=parsed,
+                )
+            )
+
+        return calls
+
+    @staticmethod
+    def _build_tools(tools: list[ChatToolDefinition]) -> list[FunctionToolParam]:
+        """Translate normalized tool definitions into OpenAI Responses function tools."""
+        result: list[FunctionToolParam] = []
+        for tool in tools:
+            item: FunctionToolParam = {
+                "type": "function",
+                "name": tool.name,
+                "parameters": tool.parameters,
+                "strict": tool.strict if tool.strict is not None else False,
+            }
+            if tool.description is not None:
+                item["description"] = tool.description
+            result.append(item)
+        return result
+
     @staticmethod
     def _build_input(
         messages: list[ChatMessage],
     ) -> ResponseInputParam:
-        """Translate normalized messages into OpenAI input messages."""
+        """Translate normalized messages into OpenAI input items."""
         items: ResponseInputParam = []
 
         for message in messages:
-            content: str | list[ResponseInputContentParam]
-            if isinstance(message.content, str):
-                content = message.content
-            else:
-                content = [
-                    OpenAIChatCapability._normalize_content_part(part)
-                    for part in message.content
-                ]
+            if message.role == ChatRole.TOOL:
+                assert message.tool_call_id is not None
+                assert message.content is not None
+                output: Any
+                if isinstance(message.content, str):
+                    output = message.content
+                else:
+                    output = [
+                        OpenAIChatCapability._normalize_content_part(part)
+                        for part in message.content
+                    ]
+                tool_output_item: FunctionCallOutput = {
+                    "type": "function_call_output",
+                    "call_id": message.tool_call_id,
+                    "output": output,
+                }
+                items.append(tool_output_item)
+                continue
 
-            item: EasyInputMessageParam = {
-                "role": OpenAIChatCapability._normalize_role(message.role),
-                "content": content,
-            }
-            items.append(item)
+            if message.content is not None:
+                content: str | list[ResponseInputContentParam]
+                if isinstance(message.content, str):
+                    content = message.content
+                else:
+                    content = [
+                        OpenAIChatCapability._normalize_content_part(part)
+                        for part in message.content
+                    ]
+
+                item: EasyInputMessageParam = {
+                    "role": OpenAIChatCapability._normalize_role(message.role),
+                    "content": content,
+                }
+                items.append(item)
+
+            if message.tool_calls:
+                for call in message.tool_calls:
+                    call_item: ResponseFunctionToolCallParam = {
+                        "type": "function_call",
+                        "call_id": call.id,
+                        "name": call.name,
+                        "arguments": json.dumps(call.arguments),
+                    }
+                    items.append(call_item)
 
         return items
 
@@ -349,9 +443,13 @@ class OpenAIChatCapability:
     @staticmethod
     def _normalize_finish_reason(
         response: Response,
+        *,
+        has_tool_calls: bool = False,
     ) -> FinishReason:
         """Translate OpenAI response status into a finish reason."""
         if response.status == "completed":
+            if has_tool_calls:
+                return FinishReason.TOOL_CALL
             return FinishReason.STOP
 
         if response.status == "incomplete":

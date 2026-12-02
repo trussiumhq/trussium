@@ -21,6 +21,8 @@ from trussium.capabilities.chat.models import (
     ChatStreamEvent,
     ChatStreamStartEvent,
     ChatTextContentPart,
+    ChatToolCall,
+    ChatToolDefinition,
     FinishReason,
     TokenUsage,
 )
@@ -44,6 +46,8 @@ __all__ = [
     "ChatStreamEvent",
     "ChatStreamStartEvent",
     "ChatTextContentPart",
+    "ChatToolCall",
+    "ChatToolDefinition",
     "FinishReason",
     "TokenUsage",
 ]
