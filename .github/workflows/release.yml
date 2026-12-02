@@ -39,7 +39,7 @@ jobs:
 
       - name: Run Semantic Release
         env:
-          GH_TOKEN: ${{ secrets.PAT }}
+          GH_TOKEN: ${{ secrets.PAT || secrets.GITHUB_TOKEN }}
         run: uv run semantic-release version
 
       - name: Detect a newly created release
@@ -60,7 +60,7 @@ jobs:
       - name: Publish release packages
         if: steps.release.outputs.tag != ''
         env:
-          GH_TOKEN: ${{ secrets.PAT }}
+          GH_TOKEN: ${{ secrets.PAT || secrets.GITHUB_TOKEN }}
           RELEASE_TAG: ${{ steps.release.outputs.tag }}
         run: uv run semantic-release publish --tag "$RELEASE_TAG"
 
@@ -78,6 +78,10 @@ jobs:
           RELEASE_TAG: ${{ steps.release.outputs.tag }}
           SOURCE_COMMIT: ${{ github.sha }}
         run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::notice::Skipping operator compatibility dispatch because secrets.PAT is not configured"
+            exit 0
+          fi
           gh api repos/trussiumhq/trussium-operator/dispatches \
             --method POST \
             -f event_type=runtime-release \
