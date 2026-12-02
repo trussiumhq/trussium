@@ -34,12 +34,19 @@ const translation = await client.translate(
   },
   "translation-123",
 );
+
+const workflow = await client.executeWorkflow(
+  {
+    steps: [{ id: "step-1", invocation: { name: "echo", arguments: { text: "hi" } } }],
+  },
+  "workflow-123",
+);
 ```
 
-Version `v1.2.0` provides typed non-streaming chat completions, readiness,
+Version `v1.2.0`+ provides typed non-streaming chat completions, readiness,
 capability discovery, embeddings, moderation, image generation, multipart
 transcription, reranking, translation, batch jobs, video jobs, controlled tools,
-request-ID forwarding, and typed API errors. Semantic release currently creates versions,
+bounded workflow executions (`executeWorkflow`), request-ID forwarding, and typed API errors. Semantic release currently creates versions,
 tags, changelogs, and GitHub releases; npm publication is deferred until the
 repository has an `NPM_TOKEN`. See the dedicated repository for package and
 runtime compatibility details.
