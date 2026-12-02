@@ -1,11 +1,16 @@
 """Provider-neutral chat-completion contracts."""
 
+import base64
+import binascii
 from enum import StrEnum
 from typing import Annotated, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from trussium.capabilities.validation import NonBlankString
+
+ChatImageDetail = Literal["auto", "low", "high"]
+ChatImageMediaType = Literal["image/png", "image/jpeg", "image/webp", "image/gif"]
 
 
 class _ChatContract(BaseModel):
@@ -36,11 +41,59 @@ class FinishReason(StrEnum):
     ERROR = "error"
 
 
+class ChatTextContentPart(_ChatContract):
+    """A normalized text part in a multimodal chat message."""
+
+    type: Literal["text"] = "text"
+    text: NonBlankString
+
+
+class ChatImageContentPart(_ChatContract):
+    """A normalized image part in a multimodal chat message."""
+
+    type: Literal["image"] = "image"
+    url: NonBlankString | None = None
+    data: NonBlankString | None = None
+    media_type: ChatImageMediaType | None = None
+    detail: ChatImageDetail = "auto"
+
+    @model_validator(mode="after")
+    def validate_image_source(self) -> Self:
+        """Ensure exactly one valid image source (HTTP(S) URL or base64 data) is provided."""
+        has_url = self.url is not None
+        has_data = self.data is not None
+
+        if has_url == has_data:
+            raise ValueError("image content part must provide exactly one of url or data")
+
+        if self.url is not None:
+            if not (self.url.startswith("https://") or self.url.startswith("http://")):
+                raise ValueError("image url must start with http:// or https://")
+            if self.media_type is not None:
+                raise ValueError("media_type is only supported with base64 data")
+
+        if self.data is not None:
+            if self.media_type is None:
+                raise ValueError("media_type is required when providing base64 image data")
+            try:
+                base64.b64decode(self.data, validate=True)
+            except (binascii.Error, ValueError) as exc:
+                raise ValueError("image data must be valid base64") from exc
+
+        return self
+
+
+ChatContentPart = Annotated[
+    ChatTextContentPart | ChatImageContentPart,
+    Field(discriminator="type"),
+]
+
+
 class ChatMessage(_ChatContract):
     """A normalized message in a chat conversation."""
 
     role: ChatRole
-    content: NonBlankString
+    content: NonBlankString | Annotated[list[ChatContentPart], Field(min_length=1)]
 
 
 class ChatCompletionRequest(_ChatContract):

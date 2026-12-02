@@ -7,10 +7,12 @@ from trussium.capabilities.chat import (
     ChatCompletionChoice,
     ChatCompletionRequest,
     ChatCompletionResponse,
+    ChatImageContentPart,
     ChatMessage,
     ChatRole,
     ChatStreamDeltaEvent,
     ChatStreamEvent,
+    ChatTextContentPart,
     FinishReason,
     TokenUsage,
 )
@@ -181,3 +183,82 @@ def test_stream_event_rejects_unknown_event_type() -> None:
                 "id": "chat-123",
             }
         )
+
+
+def test_chat_message_accepts_multimodal_content_parts() -> None:
+    """ChatMessage should accept normalized text and image content parts."""
+    message = ChatMessage.model_validate(
+        {
+            "role": "user",
+            "content": [
+                {"type": "text", "text": "What is on this screen?"},
+                {
+                    "type": "image",
+                    "data": "aGVsbG8=",
+                    "media_type": "image/png",
+                    "detail": "high",
+                },
+                {
+                    "type": "image",
+                    "url": "https://example.com/screenshot.png",
+                    "detail": "low",
+                },
+            ],
+        }
+    )
+
+    assert isinstance(message.content, list)
+    assert isinstance(message.content[0], ChatTextContentPart)
+    assert isinstance(message.content[1], ChatImageContentPart)
+    assert message.content[1].media_type == "image/png"
+    assert message.content[1].detail == "high"
+    assert isinstance(message.content[2], ChatImageContentPart)
+    assert message.content[2].url == "https://example.com/screenshot.png"
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"role": "user", "content": []},
+        {"role": "user", "content": [{"type": "image"}]},
+        {
+            "role": "user",
+            "content": [
+                {
+                    "type": "image",
+                    "url": "https://example.com/a.png",
+                    "data": "aGVsbG8=",
+                    "media_type": "image/png",
+                }
+            ],
+        },
+        {"role": "user", "content": [{"type": "image", "url": "file:///etc/passwd"}]},
+        {
+            "role": "user",
+            "content": [
+                {
+                    "type": "image",
+                    "url": "https://example.com/a.png",
+                    "media_type": "image/png",
+                }
+            ],
+        },
+        {"role": "user", "content": [{"type": "image", "data": "aGVsbG8="}]},
+        {
+            "role": "user",
+            "content": [
+                {
+                    "type": "image",
+                    "data": "not-valid-base64!!!",
+                    "media_type": "image/png",
+                }
+            ],
+        },
+    ],
+)
+def test_chat_message_rejects_invalid_multimodal_content(
+    payload: dict[str, object],
+) -> None:
+    """Invalid multimodal content parts should be rejected."""
+    with pytest.raises(ValidationError):
+        ChatMessage.model_validate(payload)
