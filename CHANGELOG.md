@@ -2,6 +2,15 @@
 
 <!-- version list -->
 
+## v1.31.0 (2026-12-02)
+
+### Features
+
+- **chat**: Add normalized multimodal content blocks for vision
+  ([#503](https://github.com/trussiumhq/trussium/pull/503),
+  [`18f6977`](https://github.com/trussiumhq/trussium/commit/18f6977928260b2d1cf44a048cbd60700b2ebf3b))
+
+
 ## v1.30.2 (2026-11-17)
 
 ### Bug Fixes
