@@ -28,6 +28,29 @@ curl http://127.0.0.1:9000/v1/chat/completions \
 The configured provider must support the requested model. Do not place provider
 credentials in requests; configure them in the runtime environment instead.
 
+### Multimodal vision input
+
+`messages[].content` accepts either a plain string or a non-empty list of
+normalized `text` and `image` parts (using an `http://`/`https://` `url` or
+base64 `data` with `media_type`):
+
+```bash
+curl http://127.0.0.1:9000/v1/chat/completions \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "model": "gpt-4.1-mini",
+    "messages": [
+      {
+        "role": "user",
+        "content": [
+          {"type": "text", "text": "What is shown in this screenshot?"},
+          {"type": "image", "data": "<base64-png>", "media_type": "image/png", "detail": "high"}
+        ]
+      }
+    ]
+  }'
+```
+
 ## Provider examples
 
 Trussium keeps provider adapters behind one normalized API. Use the built-in

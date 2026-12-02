@@ -18,6 +18,7 @@ from openai import (
 from trussium.capabilities.chat import (
     ChatCapability,
     ChatCompletionRequest,
+    ChatImageContentPart,
     ChatMessage,
     ChatRole,
     ChatStreamDeltaEvent,
@@ -25,6 +26,7 @@ from trussium.capabilities.chat import (
     ChatStreamErrorEvent,
     ChatStreamEvent,
     ChatStreamStartEvent,
+    ChatTextContentPart,
     FinishReason,
 )
 from trussium.capabilities.errors import (
@@ -751,3 +753,45 @@ def test_authentication_error_code_is_normalized() -> None:
         OpenAIChatCapability._api_error_category(error)
         is CapabilityErrorCategory.UPSTREAM_AUTHENTICATION
     )
+
+
+def test_build_input_translates_multimodal_content_parts() -> None:
+    """Multimodal text and image parts should map to OpenAI Responses input items."""
+    messages = [
+        ChatMessage(
+            role=ChatRole.USER,
+            content=[
+                ChatTextContentPart(text="Describe this screenshot."),
+                ChatImageContentPart(
+                    data="aGVsbG8=",
+                    media_type="image/png",
+                    detail="high",
+                ),
+                ChatImageContentPart(
+                    url="https://example.com/screen.png",
+                    detail="low",
+                ),
+            ],
+        )
+    ]
+
+    items = OpenAIChatCapability._build_input(messages)
+
+    assert items == [
+        {
+            "role": "user",
+            "content": [
+                {"type": "input_text", "text": "Describe this screenshot."},
+                {
+                    "type": "input_image",
+                    "image_url": "data:image/png;base64,aGVsbG8=",
+                    "detail": "high",
+                },
+                {
+                    "type": "input_image",
+                    "image_url": "https://example.com/screen.png",
+                    "detail": "low",
+                },
+            ],
+        }
+    ]

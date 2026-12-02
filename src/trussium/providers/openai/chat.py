@@ -17,13 +17,18 @@ from openai import (
 from openai.types.responses import (
     EasyInputMessageParam,
     Response,
+    ResponseInputContentParam,
+    ResponseInputImageParam,
     ResponseInputParam,
+    ResponseInputTextParam,
 )
 
 from trussium.capabilities.chat import (
     ChatCompletionChoice,
     ChatCompletionRequest,
     ChatCompletionResponse,
+    ChatContentPart,
+    ChatImageContentPart,
     ChatMessage,
     ChatRole,
     ChatStreamDeltaEvent,
@@ -31,6 +36,7 @@ from trussium.capabilities.chat import (
     ChatStreamErrorEvent,
     ChatStreamEvent,
     ChatStreamStartEvent,
+    ChatTextContentPart,
     FinishReason,
     TokenUsage,
 )
@@ -261,13 +267,49 @@ class OpenAIChatCapability:
         items: ResponseInputParam = []
 
         for message in messages:
+            content: str | list[ResponseInputContentParam]
+            if isinstance(message.content, str):
+                content = message.content
+            else:
+                content = [
+                    OpenAIChatCapability._normalize_content_part(part)
+                    for part in message.content
+                ]
+
             item: EasyInputMessageParam = {
                 "role": OpenAIChatCapability._normalize_role(message.role),
-                "content": message.content,
+                "content": content,
             }
             items.append(item)
 
         return items
+
+    @staticmethod
+    def _normalize_content_part(
+        part: ChatContentPart,
+    ) -> ResponseInputContentParam:
+        """Translate a normalized chat content part into an OpenAI input content item."""
+        if isinstance(part, ChatTextContentPart):
+            text_item: ResponseInputTextParam = {
+                "type": "input_text",
+                "text": part.text,
+            }
+            return text_item
+
+        if isinstance(part, ChatImageContentPart):
+            image_url = (
+                part.url
+                if part.url is not None
+                else f"data:{part.media_type};base64,{part.data}"
+            )
+            image_item: ResponseInputImageParam = {
+                "type": "input_image",
+                "image_url": image_url,
+                "detail": part.detail,
+            }
+            return image_item
+
+        raise OpenAIProviderError(f"Unsupported chat content part: {type(part).__name__}")
 
     @classmethod
     def _normalize_role(cls, role: ChatRole) -> OpenAIMessageRole:
