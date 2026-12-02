@@ -392,9 +392,7 @@ class OpenAIChatCapability:
 
         if isinstance(part, ChatImageContentPart):
             image_url = (
-                part.url
-                if part.url is not None
-                else f"data:{part.media_type};base64,{part.data}"
+                part.url if part.url is not None else f"data:{part.media_type};base64,{part.data}"
             )
             image_item: ResponseInputImageParam = {
                 "type": "input_image",

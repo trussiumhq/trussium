@@ -94,9 +94,7 @@ class ChatToolDefinition(_ChatContract):
 
     name: NonBlankString
     description: NonBlankString | None = None
-    parameters: dict[str, Any] = Field(
-        default_factory=lambda: {"type": "object", "properties": {}}
-    )
+    parameters: dict[str, Any] = Field(default_factory=lambda: {"type": "object", "properties": {}})
     strict: bool | None = None
 
 
