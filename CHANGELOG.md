@@ -2,6 +2,15 @@
 
 <!-- version list -->
 
+## v1.32.0 (2026-12-02)
+
+### Features
+
+- **chat**: Add structured tool-call and tool-result contracts
+  ([#505](https://github.com/trussiumhq/trussium/pull/505),
+  [`63c4ffd`](https://github.com/trussiumhq/trussium/commit/63c4ffd46876a9c7e229a682d46eb23144b0920b))
+
+
 ## v1.31.0 (2026-12-02)
 
 ### Features
