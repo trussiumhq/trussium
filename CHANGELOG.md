@@ -2,6 +2,30 @@
 
 <!-- version list -->
 
+## v1.33.0 (2026-12-03)
+
+### Code Style
+
+- **ci**: Format chat files with ruff ([#509](https://github.com/trussiumhq/trussium/pull/509),
+  [`b0458c0`](https://github.com/trussiumhq/trussium/commit/b0458c0c732b03337a96c6a42bc3421c31bc856b))
+
+### Documentation
+
+- **governance**: Add CODE_OF_CONDUCT.md, SECURITY.md, and ADOPTERS.md
+  ([#513](https://github.com/trussiumhq/trussium/pull/513),
+  [`b3da481`](https://github.com/trussiumhq/trussium/commit/b3da481e6c62c117c40dad951cb35f586d809be0))
+
+- **sdk**: Document executeWorkflow() in TYPESCRIPT_SDK.md
+  ([#511](https://github.com/trussiumhq/trussium/pull/511),
+  [`3421317`](https://github.com/trussiumhq/trussium/commit/3421317d8801d2d129e17d86dd39157512a60c30))
+
+### Features
+
+- **provider**: Wire Gemini provider configuration into trussium serve
+  ([#515](https://github.com/trussiumhq/trussium/pull/515),
+  [`c64b8dc`](https://github.com/trussiumhq/trussium/commit/c64b8dcfd2745c0d4826b79a3add300ec2b17dc9))
+
+
 ## v1.32.1 (2026-12-02)
 
 ### Bug Fixes
