@@ -1,7 +1,8 @@
 """Runtime dependency bootstrap."""
 
+import importlib
 import os
-from typing import Final
+from typing import Final, cast
 
 import httpx
 from openai import AsyncOpenAI
@@ -73,16 +74,20 @@ def create_chat_capability_from_environment(
 
     resolved_timeouts = timeouts or TimeoutSettings()
     base_url = _resolve_base_url(resolved_provider)
-    client = (
-        AsyncOpenAI(api_key=api_key, base_url=base_url)
-        if base_url is not None
-        else AsyncOpenAI(api_key=api_key)
-    )
-    adapter = (
-        OllamaChatCapability(client)
-        if resolved_provider.name is ProviderName.OLLAMA
-        else OpenAIChatCapability(client)
-    )
+    adapter: ChatCapability
+    if resolved_provider.name is ProviderName.GEMINI:
+        adapter = _create_gemini_chat_capability(api_key=api_key, base_url=base_url)
+    else:
+        client = (
+            AsyncOpenAI(api_key=api_key, base_url=base_url)
+            if base_url is not None
+            else AsyncOpenAI(api_key=api_key)
+        )
+        adapter = (
+            OllamaChatCapability(client)
+            if resolved_provider.name is ProviderName.OLLAMA
+            else OpenAIChatCapability(client)
+        )
 
     return LoggingProviderChatCapability(
         TimeoutChatCapability(
@@ -90,7 +95,7 @@ def create_chat_capability_from_environment(
             provider_request_seconds=resolved_timeouts.provider_request_seconds,
             stream_idle_seconds=resolved_timeouts.stream_idle_seconds,
         ),
-        provider=adapter.provider_name,
+        provider=getattr(adapter, "provider_name", str(resolved_provider.name)),
         tracer=tracer,
     )
 
@@ -114,6 +119,8 @@ def create_embeddings_capability_from_environment(
 ) -> EmbeddingsCapability | None:
     """Create the configured OpenAI-compatible embeddings capability."""
     resolved_provider = provider or ProviderSettings()
+    if resolved_provider.name is ProviderName.GEMINI:
+        return None
     api_key = _resolve_api_key(resolved_provider)
     if api_key is None:
         return None
@@ -254,6 +261,9 @@ def create_provider_health_check_from_environment(
     if not resolved_readiness.dependency_checks_enabled:
         return None
 
+    if resolved_provider.name is ProviderName.GEMINI:
+        return None
+
     api_key = _resolve_api_key(resolved_provider)
 
     if api_key is None:
@@ -287,8 +297,29 @@ def _resolve_api_key(provider: ProviderSettings) -> str | None:
     if provider.name is ProviderName.OLLAMA:
         return OLLAMA_DEFAULT_API_KEY
 
+    if provider.name is ProviderName.GEMINI:
+        gemini_key = (
+            os.getenv("GEMINI_API_KEY", "").strip() or os.getenv("GOOGLE_API_KEY", "").strip()
+        )
+        return gemini_key or None
+
     legacy_value = os.getenv("OPENAI_API_KEY", "").strip()
     return legacy_value or None
+
+
+def _create_gemini_chat_capability(*, api_key: str, base_url: str | None) -> ChatCapability:
+    """Instantiate GeminiChatCapability when trussium-provider-gemini is installed."""
+    try:
+        module = importlib.import_module("trussium_provider_gemini")
+    except ImportError as exc:
+        raise RuntimeError(
+            "Provider 'gemini' requires the trussium-provider-gemini package."
+        ) from exc
+    cls = module.GeminiChatCapability
+    kwargs: dict[str, str] = {"api_key": api_key}
+    if base_url is not None:
+        kwargs["base_url"] = base_url
+    return cast(ChatCapability, cls(**kwargs))
 
 
 def _resolve_base_url(provider: ProviderSettings) -> str | None:

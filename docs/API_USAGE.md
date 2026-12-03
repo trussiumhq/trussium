@@ -108,6 +108,13 @@ export TRUSSIUM_PROVIDER__NAME=ollama
 export TRUSSIUM_PROVIDER__BASE_URL=http://127.0.0.1:11434/v1
 ```
 
+For Google Gemini (with [`trussium-provider-gemini`](https://github.com/trussiumhq/trussium-provider-gemini) installed):
+
+```bash
+export TRUSSIUM_PROVIDER__NAME=gemini
+export GEMINI_API_KEY=replace-with-a-secret
+```
+
 The standalone [`trussium-provider-anthropic`](https://github.com/trussiumhq/trussium-provider-anthropic)
 adapter translates Anthropic Messages into the normalized chat contract. It
 must be installed and explicitly registered by the embedding application; it
