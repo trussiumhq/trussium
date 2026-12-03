@@ -32,6 +32,7 @@ class ProviderName(StrEnum):
     OPENAI = "openai"
     OLLAMA = "ollama"
     GEMINI = "gemini"
+    AUTO = "auto"
 
 
 class ProviderSettings(BaseModel):

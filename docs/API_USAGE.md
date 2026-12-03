@@ -115,6 +115,13 @@ export TRUSSIUM_PROVIDER__NAME=gemini
 export GEMINI_API_KEY=replace-with-a-secret
 ```
 
+To route across local Ollama and cloud Gemini/OpenAI simultaneously from one `trussium serve` process (e.g. `qwen2.5-coder:7b` → Ollama, `gemini-3.5-flash-lite` → Gemini, or explicit `ollama/<model>`, `gemini/<model>`, `openai/<model>` prefixes):
+
+```bash
+export TRUSSIUM_PROVIDER__NAME=auto
+export GEMINI_API_KEY=replace-with-a-secret
+```
+
 The standalone [`trussium-provider-anthropic`](https://github.com/trussiumhq/trussium-provider-anthropic)
 adapter translates Anthropic Messages into the normalized chat contract. It
 must be installed and explicitly registered by the embedding application; it
