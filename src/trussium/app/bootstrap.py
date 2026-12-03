@@ -2,6 +2,7 @@
 
 import importlib
 import os
+from collections.abc import AsyncIterator
 from typing import Final, cast
 
 import httpx
@@ -9,7 +10,12 @@ from openai import AsyncOpenAI
 from opentelemetry.trace import Tracer
 
 from trussium.capabilities.batches import BatchCapability
-from trussium.capabilities.chat import ChatCapability
+from trussium.capabilities.chat import (
+    ChatCapability,
+    ChatCompletionRequest,
+    ChatCompletionResponse,
+    ChatStreamEvent,
+)
 from trussium.capabilities.embeddings import EmbeddingsCapability
 from trussium.capabilities.images import ImageGenerationCapability
 from trussium.capabilities.moderation import ModerationCapability
@@ -67,12 +73,20 @@ def create_chat_capability_from_environment(
         selected without a credential.
     """
     resolved_provider = provider or ProviderSettings()
+    resolved_timeouts = timeouts or TimeoutSettings()
+
+    if resolved_provider.name is ProviderName.AUTO:
+        return _create_auto_routing_chat_capability(
+            provider=resolved_provider,
+            timeouts=resolved_timeouts,
+            tracer=tracer,
+        )
+
     api_key = _resolve_api_key(resolved_provider)
 
     if api_key is None:
         return None
 
-    resolved_timeouts = timeouts or TimeoutSettings()
     base_url = _resolve_base_url(resolved_provider)
     adapter: ChatCapability
     if resolved_provider.name is ProviderName.GEMINI:
@@ -119,7 +133,7 @@ def create_embeddings_capability_from_environment(
 ) -> EmbeddingsCapability | None:
     """Create the configured OpenAI-compatible embeddings capability."""
     resolved_provider = provider or ProviderSettings()
-    if resolved_provider.name is ProviderName.GEMINI:
+    if resolved_provider.name in (ProviderName.GEMINI, ProviderName.AUTO):
         return None
     api_key = _resolve_api_key(resolved_provider)
     if api_key is None:
@@ -261,7 +275,7 @@ def create_provider_health_check_from_environment(
     if not resolved_readiness.dependency_checks_enabled:
         return None
 
-    if resolved_provider.name is ProviderName.GEMINI:
+    if resolved_provider.name in (ProviderName.GEMINI, ProviderName.AUTO):
         return None
 
     api_key = _resolve_api_key(resolved_provider)
@@ -332,3 +346,132 @@ def _resolve_base_url(provider: ProviderSettings) -> str | None:
 
     legacy_value = os.getenv("OPENAI_BASE_URL", "").strip()
     return legacy_value.rstrip("/") or None
+
+
+class _RoutingChatCapability:
+    """Routes chat requests across configured providers by model prefix or family."""
+
+    def __init__(
+        self,
+        *,
+        providers: dict[ProviderName, ChatCapability],
+        default_provider: ProviderName,
+    ) -> None:
+        self._providers = providers
+        self._default_provider = default_provider
+
+    def _select(
+        self, request: ChatCompletionRequest
+    ) -> tuple[ChatCapability, ChatCompletionRequest]:
+        model = request.model.strip()
+        lower = model.lower()
+        for prefix, provider_name in (
+            ("gemini/", ProviderName.GEMINI),
+            ("ollama/", ProviderName.OLLAMA),
+            ("openai/", ProviderName.OPENAI),
+        ):
+            if lower.startswith(prefix) and provider_name in self._providers:
+                stripped = model[len(prefix) :]
+                return (
+                    self._providers[provider_name],
+                    request.model_copy(update={"model": stripped}),
+                )
+
+        if lower.startswith("gemini-") and ProviderName.GEMINI in self._providers:
+            return self._providers[ProviderName.GEMINI], request
+
+        if (
+            lower.startswith(("gpt-", "o1", "o3", "o4", "chatgpt-"))
+            and ProviderName.OPENAI in self._providers
+        ):
+            return self._providers[ProviderName.OPENAI], request
+
+        if self._default_provider in self._providers:
+            return self._providers[self._default_provider], request
+
+        first_provider = next(iter(self._providers.values()))
+        return first_provider, request
+
+    async def complete(self, request: ChatCompletionRequest) -> ChatCompletionResponse:
+        """Route a non-streaming chat completion to the matching provider."""
+        capability, routed_request = self._select(request)
+        return await capability.complete(routed_request)
+
+    async def stream(self, request: ChatCompletionRequest) -> AsyncIterator[ChatStreamEvent]:
+        """Route a streaming chat completion to the matching provider."""
+        capability, routed_request = self._select(request)
+        async for event in capability.stream(routed_request):
+            yield event
+
+
+def _wrap_chat_capability(
+    adapter: ChatCapability,
+    *,
+    provider_name: str,
+    timeouts: TimeoutSettings,
+    tracer: Tracer | None,
+) -> ChatCapability:
+    return LoggingProviderChatCapability(
+        TimeoutChatCapability(
+            adapter,
+            provider_request_seconds=timeouts.provider_request_seconds,
+            stream_idle_seconds=timeouts.stream_idle_seconds,
+        ),
+        provider=provider_name,
+        tracer=tracer,
+    )
+
+
+def _create_auto_routing_chat_capability(
+    *,
+    provider: ProviderSettings,
+    timeouts: TimeoutSettings,
+    tracer: Tracer | None,
+) -> ChatCapability:
+    """Create a multi-provider router across available local and cloud adapters."""
+    providers: dict[ProviderName, ChatCapability] = {}
+
+    ollama_url = (
+        str(provider.base_url).rstrip("/")
+        if provider.base_url is not None
+        else os.getenv("OLLAMA_BASE_URL", "").strip().rstrip("/") or OLLAMA_DEFAULT_BASE_URL
+    )
+    ollama_adapter = OllamaChatCapability(
+        AsyncOpenAI(api_key=OLLAMA_DEFAULT_API_KEY, base_url=ollama_url)
+    )
+    providers[ProviderName.OLLAMA] = _wrap_chat_capability(
+        ollama_adapter,
+        provider_name=str(ProviderName.OLLAMA),
+        timeouts=timeouts,
+        tracer=tracer,
+    )
+
+    gemini_key = os.getenv("GEMINI_API_KEY", "").strip() or os.getenv("GOOGLE_API_KEY", "").strip()
+    if gemini_key:
+        try:
+            gemini_adapter = _create_gemini_chat_capability(api_key=gemini_key, base_url=None)
+            providers[ProviderName.GEMINI] = _wrap_chat_capability(
+                gemini_adapter,
+                provider_name=str(ProviderName.GEMINI),
+                timeouts=timeouts,
+                tracer=tracer,
+            )
+        except RuntimeError:
+            pass
+
+    openai_key = os.getenv("OPENAI_API_KEY", "").strip()
+    if openai_key:
+        openai_base = os.getenv("OPENAI_BASE_URL", "").strip().rstrip("/") or None
+        openai_client = (
+            AsyncOpenAI(api_key=openai_key, base_url=openai_base)
+            if openai_base is not None
+            else AsyncOpenAI(api_key=openai_key)
+        )
+        providers[ProviderName.OPENAI] = _wrap_chat_capability(
+            OpenAIChatCapability(openai_client),
+            provider_name=str(ProviderName.OPENAI),
+            timeouts=timeouts,
+            tracer=tracer,
+        )
+
+    return _RoutingChatCapability(providers=providers, default_provider=ProviderName.OLLAMA)
