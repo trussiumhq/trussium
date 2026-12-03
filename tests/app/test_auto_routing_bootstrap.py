@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import sys
+from collections.abc import AsyncIterator
 from types import SimpleNamespace
 
 import pytest
@@ -14,6 +15,9 @@ from trussium.capabilities.chat.models import (
     ChatCompletionRequest,
     ChatCompletionResponse,
     ChatMessage,
+    ChatRole,
+    ChatStreamEvent,
+    FinishReason,
     TokenUsage,
 )
 from trussium.config.settings import ProviderName, ProviderSettings
@@ -36,16 +40,16 @@ class _StubGeminiCapability:
             choices=[
                 ChatCompletionChoice(
                     index=0,
-                    message=ChatMessage(role="assistant", content="from-gemini"),
-                    finish_reason="stop",
+                    message=ChatMessage(role=ChatRole.ASSISTANT, content="from-gemini"),
+                    finish_reason=FinishReason.STOP,
                 )
             ],
             usage=TokenUsage(input_tokens=1, output_tokens=1, total_tokens=2),
         )
 
-    async def stream(self, request: ChatCompletionRequest):
-        if False:  # pragma: no cover
-            yield request
+    async def stream(self, request: ChatCompletionRequest) -> AsyncIterator[ChatStreamEvent]:
+        for _ in ():  # pragma: no cover
+            yield request  # type: ignore[misc]
 
 
 def test_auto_provider_routes_gemini_and_ollama_models(
@@ -75,7 +79,7 @@ def test_auto_provider_routes_gemini_and_ollama_models(
         cap.complete(
             ChatCompletionRequest(
                 model="gemini-3.5-flash-lite",
-                messages=[ChatMessage(role="user", content="hi")],
+                messages=[ChatMessage(role=ChatRole.USER, content="hi")],
             )
         )
     )
@@ -87,7 +91,7 @@ def test_auto_provider_routes_gemini_and_ollama_models(
         cap.complete(
             ChatCompletionRequest(
                 model="gemini/gemini-2.5-flash",
-                messages=[ChatMessage(role="user", content="hi")],
+                messages=[ChatMessage(role=ChatRole.USER, content="hi")],
             )
         )
     )
@@ -98,7 +102,7 @@ def test_auto_provider_routes_gemini_and_ollama_models(
     selected, routed = cap._select(  # type: ignore[attr-defined]
         ChatCompletionRequest(
             model="qwen2.5-coder:7b",
-            messages=[ChatMessage(role="user", content="hi")],
+            messages=[ChatMessage(role=ChatRole.USER, content="hi")],
         )
     )
     assert routed.model == "qwen2.5-coder:7b"
@@ -108,7 +112,7 @@ def test_auto_provider_routes_gemini_and_ollama_models(
     selected2, routed2 = cap._select(  # type: ignore[attr-defined]
         ChatCompletionRequest(
             model="ollama/gemini-style-local",
-            messages=[ChatMessage(role="user", content="hi")],
+            messages=[ChatMessage(role=ChatRole.USER, content="hi")],
         )
     )
     assert routed2.model == "gemini-style-local"
