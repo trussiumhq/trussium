@@ -2,6 +2,21 @@
 
 <!-- version list -->
 
+## v1.34.0 (2026-12-03)
+
+### Features
+
+- **provider**: Support auto multi-provider routing in trussium serve
+  ([#517](https://github.com/trussiumhq/trussium/pull/517),
+  [`69e769e`](https://github.com/trussiumhq/trussium/commit/69e769e11bb36aec35b456b8df6eeafcac7effa8))
+
+### Testing
+
+- Satisfy mypy strict types in test_auto_routing_bootstrap
+  ([#517](https://github.com/trussiumhq/trussium/pull/517),
+  [`69e769e`](https://github.com/trussiumhq/trussium/commit/69e769e11bb36aec35b456b8df6eeafcac7effa8))
+
+
 ## v1.33.0 (2026-12-03)
 
 ### Code Style
