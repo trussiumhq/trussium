@@ -2,6 +2,35 @@
 
 <!-- version list -->
 
+## v1.38.0 (2026-12-04)
+
+### Bug Fixes
+
+- **telemetry**: Handle read-only filesystem gracefully in SQLite init
+  ([#526](https://github.com/trussiumhq/trussium/pull/526),
+  [`b65e47e`](https://github.com/trussiumhq/trussium/commit/b65e47ef654ddbf1b1387267767ec8dd360c3e31))
+
+### Features
+
+- **telemetry**: Add TRUSSIUM_MODEL_PRICING_JSON and SQLite persistence
+  ([#526](https://github.com/trussiumhq/trussium/pull/526),
+  [`b65e47e`](https://github.com/trussiumhq/trussium/commit/b65e47ef654ddbf1b1387267767ec8dd360c3e31))
+
+- **telemetry**: Externalize model pricing and persist daily history to SQLite
+  ([#526](https://github.com/trussiumhq/trussium/pull/526),
+  [`b65e47e`](https://github.com/trussiumhq/trussium/commit/b65e47ef654ddbf1b1387267767ec8dd360c3e31))
+
+### Testing
+
+- **models**: Expect context_length in ProviderModelResponse discovery test
+  ([#524](https://github.com/trussiumhq/trussium/pull/524),
+  [`44d17b1`](https://github.com/trussiumhq/trussium/commit/44d17b1eabea2fcead578b8261861eb55c6f52c2))
+
+- **telemetry**: Add mypy type annotations to fixture parameters
+  ([#526](https://github.com/trussiumhq/trussium/pull/526),
+  [`b65e47e`](https://github.com/trussiumhq/trussium/commit/b65e47ef654ddbf1b1387267767ec8dd360c3e31))
+
+
 ## v1.37.0 (2026-12-04)
 
 ### Features
