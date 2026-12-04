@@ -2,6 +2,15 @@
 
 <!-- version list -->
 
+## v1.37.0 (2026-12-04)
+
+### Features
+
+- **models**: Expose context_length on ProviderModelResponse
+  ([#523](https://github.com/trussiumhq/trussium/pull/523),
+  [`1b300f9`](https://github.com/trussiumhq/trussium/commit/1b300f91c9d13dd8ca3eaf49c65f913b79d21b6f))
+
+
 ## v1.36.1 (2026-12-04)
 
 ### Bug Fixes
