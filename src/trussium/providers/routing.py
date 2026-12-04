@@ -1,5 +1,6 @@
 """Deterministic provider-priority selection and fallback."""
 
+import time
 from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass
 
@@ -35,6 +36,7 @@ class ProviderRouter:
         health_reporter: ProviderHealthReporter | None = None,
         decision_handler: Callable[[RoutingDecision], None] | None = None,
         retry_budget: int = 10,
+        metrics: object | None = None,
     ) -> None:
         if not registry.sealed:
             raise ValueError("Provider routing requires a sealed registry")
@@ -49,6 +51,7 @@ class ProviderRouter:
         self._health_reporter = health_reporter
         self._decision_handler = decision_handler
         self._retry_budget = retry_budget
+        self._metrics = metrics
         self._logger = get_logger("provider.routing")
 
     @property
@@ -103,23 +106,48 @@ class ProviderRouter:
         transient_failures = 0
         for index, provider in enumerate(candidates):
             attempt = index + 1
+            started = time.perf_counter()
             try:
                 result = await operation(provider)
+                latency_ms = (time.perf_counter() - started) * 1000.0
                 if self._circuit_breaker is not None:
                     self._circuit_breaker.record_success(provider.metadata.name)
                 self._emit_decision(
                     RoutingDecision(capability, provider.metadata.name, attempt, "success"),
                     decision_handler,
                 )
+                if self._metrics is not None and hasattr(self._metrics, "record_provider_call"):
+                    usage = getattr(result, "usage", None)
+                    in_tok = int(getattr(usage, "input_tokens", 0) or 0) if usage else 0
+                    out_tok = int(getattr(usage, "output_tokens", 0) or 0) if usage else 0
+                    tot_tok = (
+                        int(getattr(usage, "total_tokens", in_tok + out_tok) or 0) if usage else 0
+                    )
+                    self._metrics.record_provider_call(
+                        provider=provider.metadata.name,
+                        outcome="success",
+                        latency_ms=latency_ms,
+                        input_tokens=in_tok,
+                        output_tokens=out_tok,
+                        total_tokens=tot_tok,
+                    )
                 return result
             except BaseException as error:
+                latency_ms = (time.perf_counter() - started) * 1000.0
                 failure_class = classify_failure(error)
+                outcome = "fallback" if index < len(candidates) - 1 else "failed"
+                if self._metrics is not None and hasattr(self._metrics, "record_provider_call"):
+                    self._metrics.record_provider_call(
+                        provider=provider.metadata.name,
+                        outcome=outcome,
+                        latency_ms=latency_ms,
+                    )
                 self._emit_decision(
                     RoutingDecision(
                         capability,
                         provider.metadata.name,
                         attempt,
-                        "fallback" if index < len(candidates) - 1 else "failed",
+                        outcome,
                         failure_class.value,
                     ),
                     decision_handler,

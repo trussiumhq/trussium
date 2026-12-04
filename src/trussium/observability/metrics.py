@@ -104,6 +104,7 @@ class RuntimeMetrics:
             labelnames=("decision",),
             registry=self.registry,
         )
+        self._provider_stats: dict[str, dict[str, float | int]] = {}
 
     def routing_decision(self, *, capability: str, provider: str, outcome: str) -> None:
         """Record one bounded provider routing decision."""
@@ -157,6 +158,88 @@ class RuntimeMetrics:
 
     def tool_approval_decision(self, *, decision: str) -> None:
         self.tool_approval_decisions_total.labels(decision=decision).inc()
+
+    def record_provider_call(
+        self,
+        *,
+        provider: str,
+        outcome: str,
+        latency_ms: float,
+        input_tokens: int = 0,
+        output_tokens: int = 0,
+        total_tokens: int = 0,
+        estimated_cost_usd: float = 0.0,
+    ) -> None:
+        """Record per-provider latency, fallback/outcome counts, and token/cost usage."""
+        entry = self._provider_stats.setdefault(
+            provider,
+            {
+                "requests": 0,
+                "successes": 0,
+                "fallbacks": 0,
+                "failures": 0,
+                "total_latency_ms": 0.0,
+                "last_latency_ms": 0.0,
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0,
+                "estimated_cost_usd": 0.0,
+            },
+        )
+        entry["requests"] = int(entry["requests"]) + 1
+        if outcome == "success":
+            entry["successes"] = int(entry["successes"]) + 1
+        elif outcome == "fallback":
+            entry["fallbacks"] = int(entry["fallbacks"]) + 1
+        else:
+            entry["failures"] = int(entry["failures"]) + 1
+        entry["total_latency_ms"] = float(entry["total_latency_ms"]) + max(0.0, latency_ms)
+        entry["last_latency_ms"] = round(max(0.0, latency_ms), 2)
+        entry["input_tokens"] = int(entry["input_tokens"]) + max(0, input_tokens)
+        entry["output_tokens"] = int(entry["output_tokens"]) + max(0, output_tokens)
+        entry["total_tokens"] = int(entry["total_tokens"]) + max(0, total_tokens)
+        entry["estimated_cost_usd"] = round(
+            float(entry["estimated_cost_usd"]) + max(0.0, estimated_cost_usd), 6
+        )
+
+    def provider_telemetry_snapshot(self) -> dict[str, object]:
+        """Return a JSON summary of per-provider latency, fallbacks, and tokens."""
+        providers: list[dict[str, object]] = []
+        total_requests = 0
+        total_fallbacks = 0
+        total_tokens = 0
+        total_cost_usd = 0.0
+        for name, stats in sorted(self._provider_stats.items()):
+            reqs = int(stats["requests"])
+            avg_latency = round(float(stats["total_latency_ms"]) / reqs, 2) if reqs > 0 else 0.0
+            total_requests += reqs
+            total_fallbacks += int(stats["fallbacks"])
+            total_tokens += int(stats["total_tokens"])
+            total_cost_usd += float(stats["estimated_cost_usd"])
+            providers.append(
+                {
+                    "provider": name,
+                    "requests": reqs,
+                    "successes": int(stats["successes"]),
+                    "fallbacks": int(stats["fallbacks"]),
+                    "failures": int(stats["failures"]),
+                    "avg_latency_ms": avg_latency,
+                    "last_latency_ms": float(stats["last_latency_ms"]),
+                    "input_tokens": int(stats["input_tokens"]),
+                    "output_tokens": int(stats["output_tokens"]),
+                    "total_tokens": int(stats["total_tokens"]),
+                    "estimated_cost_usd": float(stats["estimated_cost_usd"]),
+                }
+            )
+        return {
+            "providers": providers,
+            "totals": {
+                "requests": total_requests,
+                "fallbacks": total_fallbacks,
+                "total_tokens": total_tokens,
+                "estimated_cost_usd": round(total_cost_usd, 6),
+            },
+        }
 
     def render(self) -> bytes:
         """Render the registry in Prometheus text exposition format."""
