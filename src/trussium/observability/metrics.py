@@ -258,8 +258,8 @@ class RuntimeMetrics:
                     )
                     """
                 )
-        except sqlite3.Error:
-            pass
+        except (sqlite3.Error, OSError):
+            self._db_path = ":memory:"
 
     def _load_telemetry_db(self) -> None:
         if not self._db_path or self._db_path == ":memory:":
@@ -296,8 +296,8 @@ class RuntimeMetrics:
                         "total_tokens": int(row[5]),
                         "estimated_cost_usd": float(row[6]),
                     }
-        except sqlite3.Error:
-            pass
+        except (sqlite3.Error, OSError):
+            self._db_path = ":memory:"
 
     def _save_telemetry_row(self, provider: str, day_key: str) -> None:
         if not self._db_path or self._db_path == ":memory:":
@@ -338,8 +338,8 @@ class RuntimeMetrics:
                         float(d["estimated_cost_usd"]),
                     ),
                 )
-        except sqlite3.Error:
-            pass
+        except (sqlite3.Error, OSError):
+            self._db_path = ":memory:"
 
     def record_provider_call(
         self,
