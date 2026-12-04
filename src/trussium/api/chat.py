@@ -183,6 +183,18 @@ async def create_chat_completion(
                 detail={"code": "usage_quota_exceeded", "message": "Usage quota exceeded."},
             ) from error
 
+    runtime_metrics = getattr(http_request.app.state, "runtime_metrics", None)
+    if runtime_metrics is not None and hasattr(runtime_metrics, "record_provider_call"):
+        runtime_metrics.record_provider_call(
+            provider=getattr(completion, "provider", None) or "auto",
+            model=getattr(completion, "model", None) or effective_request.model,
+            outcome="success",
+            latency_ms=0.0,
+            input_tokens=completion.usage.input_tokens,
+            output_tokens=completion.usage.output_tokens,
+            total_tokens=completion.usage.total_tokens,
+        )
+
     return JSONResponse(
         status_code=status.HTTP_200_OK,
         content=completion.model_dump(mode="json", exclude_none=True),
