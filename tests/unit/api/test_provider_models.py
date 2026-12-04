@@ -35,7 +35,10 @@ def test_model_discovery_returns_bounded_models_in_order() -> None:
     assert response.json() == {
         "provider": "models",
         "status": "available",
-        "models": [{"id": "model-a", "owned_by": "owner"}, {"id": "model-b"}],
+        "models": [
+            {"id": "model-a", "owned_by": "owner", "context_length": 32768},
+            {"id": "model-b", "context_length": 32768},
+        ],
     }
 
 
