@@ -1,9 +1,15 @@
 """Tests for per-provider latency, fallback, pricing, and daily history telemetry."""
 
+from pathlib import Path
+
+import pytest
+
 from trussium.observability.metrics import RuntimeMetrics
 
 
-def test_provider_telemetry_snapshot_aggregates_latency_fallbacks_and_tokens(monkeypatch) -> None:
+def test_provider_telemetry_snapshot_aggregates_latency_fallbacks_and_tokens(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     monkeypatch.setenv("TRUSSIUM_TELEMETRY_DB_PATH", ":memory:")
     metrics = RuntimeMetrics()
     metrics.record_provider_call(
@@ -49,7 +55,9 @@ def test_provider_telemetry_snapshot_aggregates_latency_fallbacks_and_tokens(mon
     assert history[0]["local_tokens"] == 300
 
 
-def test_external_pricing_and_sqlite_persistence(tmp_path, monkeypatch) -> None:
+def test_external_pricing_and_sqlite_persistence(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     db_file = tmp_path / "telemetry.db"
     monkeypatch.setenv("TRUSSIUM_TELEMETRY_DB_PATH", str(db_file))
     monkeypatch.setenv("TRUSSIUM_MODEL_PRICING_JSON", '{"custom-model": [2.0, 4.0]}')
