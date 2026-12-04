@@ -2,6 +2,15 @@
 
 <!-- version list -->
 
+## v1.35.0 (2026-12-04)
+
+### Features
+
+- **telemetry**: Expose per-provider latency, fallbacks, and token/cost metrics
+  ([#519](https://github.com/trussiumhq/trussium/pull/519),
+  [`bddb8b7`](https://github.com/trussiumhq/trussium/commit/bddb8b75da89ceaa4b10cfbb0383af6f492ee577))
+
+
 ## v1.34.0 (2026-12-03)
 
 ### Features
