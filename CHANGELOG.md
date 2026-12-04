@@ -2,6 +2,15 @@
 
 <!-- version list -->
 
+## v1.36.1 (2026-12-04)
+
+### Bug Fixes
+
+- **telemetry**: Record provider token/cost metrics in /v1/chat/completions
+  ([#522](https://github.com/trussiumhq/trussium/pull/522),
+  [`a223f8c`](https://github.com/trussiumhq/trussium/commit/a223f8ca48ad245e48b003dfb038f325561c2766))
+
+
 ## v1.36.0 (2026-12-04)
 
 ### Features
