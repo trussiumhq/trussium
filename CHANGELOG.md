@@ -2,6 +2,15 @@
 
 <!-- version list -->
 
+## v1.36.0 (2026-12-04)
+
+### Features
+
+- **telemetry**: Add model pricing table, cloud/local split, and daily history
+  ([#521](https://github.com/trussiumhq/trussium/pull/521),
+  [`fc7bafb`](https://github.com/trussiumhq/trussium/commit/fc7bafb868541716db8bfc26c859bb82a1c6aaaa))
+
+
 ## v1.35.0 (2026-12-04)
 
 ### Features
