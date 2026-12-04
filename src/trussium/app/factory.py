@@ -120,6 +120,7 @@ def create_application(
     provider_router = ProviderRouter(
         resolved_provider_registry,
         resolved_settings.routing.provider_priority,
+        metrics=runtime_metrics,
         circuit_breaker=CircuitBreaker(
             failure_threshold=resolved_settings.routing.circuit_breaker_failure_threshold,
             reset_seconds=resolved_settings.routing.circuit_breaker_reset_seconds,
