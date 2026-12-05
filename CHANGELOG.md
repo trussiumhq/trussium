@@ -2,6 +2,14 @@
 
 <!-- version list -->
 
+## v1.38.1 (2026-12-05)
+
+### Bug Fixes
+
+- **deps**: Refresh filelock to 4.3.3 ([#530](https://github.com/trussiumhq/trussium/pull/530),
+  [`95e72df`](https://github.com/trussiumhq/trussium/commit/95e72df375e7e2965a7c5e39a35fc98046228b7a))
+
+
 ## v1.38.0 (2026-12-04)
 
 ### Bug Fixes
