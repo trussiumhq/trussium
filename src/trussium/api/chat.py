@@ -25,6 +25,7 @@ from trussium.capabilities.registry import (
     CapabilityNotFoundError,
 )
 from trussium.config import resolve_model_alias
+from trussium.errors import ProviderError
 from trussium.providers import Provider, ProviderRouter
 from trussium.runtime import UsageMeter, UsageQuotaExceededError
 from trussium.runtime.idempotency import IdempotencyConflictError, IdempotencyStore
@@ -164,6 +165,16 @@ async def create_chat_completion(
             detail={
                 "code": error.code,
                 "message": error.message,
+            },
+        ) from error
+    except ProviderError as error:
+        # Translate adapter-owned response failures at the HTTP boundary so
+        # they do not become generic 500s or change provider retry behavior.
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail={
+                "code": "chat_provider_response_invalid",
+                "message": "The configured chat provider could not return a usable response.",
             },
         ) from error
     except IdempotencyConflictError as error:
