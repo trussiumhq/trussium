@@ -63,3 +63,31 @@ uses only an in-process
 ASGI client, fake Core callbacks and a fake SDK transport. It compares legacy
 router and pipeline dispatch counts, cancellation, composition-wide limits,
 and outbound mock sends. It does not expose or exercise a proposed new route.
+
+## Fresh transport lifetime proof
+
+The [standalone adapter fixture](../tests/unit/api/test_chat_opt_in_transport_lifetime_proof.py)
+never runs through the application. It uses the exact OpenAI and Ollama chat
+adapters and a fresh HTTPX2 owner with SDK retries, HTTP transport retries,
+redirects and transport environment resolution disabled. The proof returns the
+existing normalized result and closes the owner once after success, a rejected
+request, constructor failure, or cancellation. The cancellation case yields
+inside closure under a cancelled AnyIO scope; only the cleanup is shielded.
+Unknown adapters and streaming are rejected before creating a transport.
+
+Do not implement this as a short-lived `with_options(max_retries=0)` fork of
+the existing SDK client. A fork still uses the legacy HTTP client, and closing
+the fork closes the legacy transport. Conversely, two concurrent fixture
+calls each own a separate transport and leave the legacy client open. Keep
+one owner for the HTTP client; entering both SDK and HTTP client contexts can
+run transport cleanup twice. A separate opt-in pool might later reduce per-call
+connection setup overhead, but would need its own lifecycle proof.
+
+This does not establish production configuration parity. The SDK reads
+ambient OpenAI settings even when the HTTP transport has `trust_env=False`;
+the fake test shows a synthetic `OPENAI_CUSTOM_HEADERS` value still reaches
+it. Before adoption, define explicit, approved credentials, org/project
+headers, endpoint and TLS/proxy policy, and fail closed where those cannot be
+preserved. Unknown/custom/Gemini/auto compositions are not covered by this
+proof. Verify any gateway and keep Core routing, policy wrappers, accounting,
+and deadlines intact. No endpoint or deployment has changed.
