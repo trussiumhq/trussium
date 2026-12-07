@@ -2,6 +2,14 @@
 
 <!-- version list -->
 
+## v1.39.0 (2026-12-07)
+
+### Features
+
+- Bundle Gemini provider in runtime image
+  ([`74755b2`](https://github.com/trussiumhq/trussium/commit/74755b23f7943e01d01425389f1e14722fecc404))
+
+
 ## v1.38.1 (2026-12-05)
 
 ### Bug Fixes
