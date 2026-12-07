@@ -39,6 +39,13 @@ COPY --from=package-builder /dist /dist
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv pip install --python /app/.venv/bin/python --no-deps /dist/trussium-*.whl
 
+# The hosted runtime uses Gemini for cloud chat. Keep the provider plugin in
+# the image so selecting TRUSSIUM_PROVIDER__NAME=gemini is a valid startup
+# configuration rather than failing provider discovery at boot.
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv pip install --python /app/.venv/bin/python --no-deps \
+    "https://github.com/trussiumhq/trussium-provider-gemini/archive/refs/heads/main.zip"
+
 FROM ${PYTHON_IMAGE} AS runtime
 
 ARG BUILD_DATE="unknown"
