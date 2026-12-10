@@ -35,3 +35,15 @@ For each remaining branch:
 
 The runtime tests explicitly isolate the developer `.env` provider selection so
 local Gemini credentials cannot change deterministic test defaults.
+
+## Examples of superseded branches
+
+`trussium-provider-vllm/feat/vllm-provider` is not a merge candidate: its
+diff against current `main` removes current CI, release, and lock files, while
+the vLLM adapter is already present on `main` and its test suite passes. This
+branch should remain archived until its remote branch is retired.
+
+The same review rule applies to old dependency-only branches whose changes are
+already represented by the current release lockfile. A branch is not merged
+just because its commit is absent from the ancestry; content and validation
+are authoritative.
