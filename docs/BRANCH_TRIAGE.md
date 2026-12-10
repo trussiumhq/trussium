@@ -61,3 +61,9 @@ bundle, lockfile, and UI divergence from current `main`. They are not safe
 fast-forward or cherry-pick candidates. Their remote branches remain available
 for targeted extraction if a specific capability is still required; the live
 harness and current test suite are the source of truth for behavior.
+
+Cloud branches show the same pattern: most are older portal/control-plane
+snapshots with large deletions relative to current `main`, so they are not
+safe merge candidates without extracting one feature at a time. The local
+`trussium-cloud/fix/firebase-oauth-redirect-domain` branch was identical to
+current `main` and was removed locally; its remote branch was not changed.
