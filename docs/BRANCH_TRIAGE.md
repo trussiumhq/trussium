@@ -72,3 +72,21 @@ The Python SDK `feat/single-attempt-completion` branch passes 18 tests, but it
 depends on a `/v1/chat/completions/single-attempt` runtime endpoint that current
 `trussium/main` does not expose. It is therefore retained as a coordinated
 SDK/runtime change rather than merged as an incomplete client-only feature.
+
+The remaining smaller repositories were checked as well. `trussium-go` main
+passes `go test ./...` (the first sandbox run was blocked by local listener
+permissions, then passed with the normal test permission). Helm main passes
+`helm lint charts/*`. `trussium-operator` has no remaining local feature
+branch and its main branch is synchronized. The old Go and Helm branches are
+remote-gone, deletion-heavy snapshots and are retained locally because Git
+does not consider them merged; they are not production merge candidates.
+
+The Knowledge Agent branches are also remote-gone historical snapshots. Its
+unit/integration checks cannot currently be run from the checked-out
+environment because the repository's optional dependencies (`jwt` and the
+local `trussium_sdk` package) are not installed; this is an environment/setup
+gap, not evidence that a branch should be merged. They remain preserved for
+targeted recovery. Documentation branches in `trussiumhq.github.io` are
+similarly preserved when they contain unique, remote-gone content rather than
+force-deleted, since they may contain publishable material that needs a
+content review.
