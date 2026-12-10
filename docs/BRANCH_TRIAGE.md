@@ -53,3 +53,11 @@ Anthropic dependency/multimodal branches, vLLM adapter/dependency/formatting
 branches, LibreTranslate adapter/dependency branches, and Piper dependency
 branches. Their remote branches were left untouched; branches with regressions
 or obsolete lockfile changes were not merged into production.
+
+Harness branches such as `feat/125-collapsible-task-progress`,
+`feat/127-responsive-settings-cloud-views`, `feat/129-capability-routing`,
+and `feat/tauri-desktop` are large historical snapshots with substantial
+bundle, lockfile, and UI divergence from current `main`. They are not safe
+fast-forward or cherry-pick candidates. Their remote branches remain available
+for targeted extraction if a specific capability is still required; the live
+harness and current test suite are the source of truth for behavior.
