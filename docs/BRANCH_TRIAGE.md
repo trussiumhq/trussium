@@ -47,3 +47,9 @@ The same review rule applies to old dependency-only branches whose changes are
 already represented by the current release lockfile. A branch is not merged
 just because its commit is absent from the ancestry; content and validation
 are authoritative.
+
+The local provider branches reviewed in this pass were removed after review:
+Anthropic dependency/multimodal branches, vLLM adapter/dependency/formatting
+branches, LibreTranslate adapter/dependency branches, and Piper dependency
+branches. Their remote branches were left untouched; branches with regressions
+or obsolete lockfile changes were not merged into production.
