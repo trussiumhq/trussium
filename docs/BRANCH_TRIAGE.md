@@ -67,3 +67,8 @@ snapshots with large deletions relative to current `main`, so they are not
 safe merge candidates without extracting one feature at a time. The local
 `trussium-cloud/fix/firebase-oauth-redirect-domain` branch was identical to
 current `main` and was removed locally; its remote branch was not changed.
+
+The Python SDK `feat/single-attempt-completion` branch passes 18 tests, but it
+depends on a `/v1/chat/completions/single-attempt` runtime endpoint that current
+`trussium/main` does not expose. It is therefore retained as a coordinated
+SDK/runtime change rather than merged as an incomplete client-only feature.
