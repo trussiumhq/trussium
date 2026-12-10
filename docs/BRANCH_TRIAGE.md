@@ -81,12 +81,10 @@ branch and its main branch is synchronized. The old Go and Helm branches are
 remote-gone, deletion-heavy snapshots and are retained locally because Git
 does not consider them merged; they are not production merge candidates.
 
-The Knowledge Agent branches are also remote-gone historical snapshots. Its
-unit/integration checks cannot currently be run from the checked-out
-environment because the repository's optional dependencies (`jwt` and the
-local `trussium_sdk` package) are not installed; this is an environment/setup
-gap, not evidence that a branch should be merged. They remain preserved for
-targeted recovery. Documentation branches in `trussiumhq.github.io` are
-similarly preserved when they contain unique, remote-gone content rather than
-force-deleted, since they may contain publishable material that needs a
-content review.
+The Knowledge Agent branches are also remote-gone historical snapshots. After
+installing the declared development and integration groups, its full suite
+passes (`209 passed, 20 skipped`). No branch-specific behavior was needed to
+make the current main suite pass. Documentation branches in
+`trussiumhq.github.io` are similarly preserved when they contain unique,
+remote-gone content rather than force-deleted, since they may contain
+publishable material that needs a content review.
