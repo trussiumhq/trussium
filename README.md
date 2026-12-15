@@ -35,7 +35,7 @@ Instead of integrating directly with provider-specific SDKs, applications integr
    OpenAI • Anthropic • Gemini • Ollama • Bedrock • ...
 ```
 
-The runtime abstracts provider differences while providing production-grade capabilities such as routing, streaming, observability, extensibility, and governance.
+The runtime abstracts provider differences and is being developed with routing, streaming, observability, extensibility, and governance capabilities. See Project Status below for maturity and compatibility expectations.
 
 ---
 
@@ -57,7 +57,7 @@ Trussium provides a unified runtime that allows applications to remain independe
 - **Cloud Native** — Designed for Kubernetes and modern infrastructure from day one.
 - **Extensible** — Providers, protocols, routing strategies, and plugins are fully extensible.
 - **Observable** — Structured logging, metrics, and tracing are built into the platform.
-- **Production Ready** — Built for reliability, scalability, and enterprise deployments.
+- **Operationally minded** — Designed with reliability, scalability, and governance needs in view; production suitability depends on the deployment and its validation.
 
 ---
 
