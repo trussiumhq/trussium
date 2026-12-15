@@ -88,6 +88,7 @@ def test_ollama_compatible_json_path_reports_provider_identity(
         "input_tokens": 3,
         "output_tokens": 5,
         "total_tokens": 8,
+        "source": "reported",
     }
     _assert_ollama_lifecycle(
         ollama_compatible_runtime,
