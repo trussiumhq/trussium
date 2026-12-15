@@ -2,6 +2,15 @@
 
 <!-- version list -->
 
+## v1.39.2 (2026-12-15)
+
+### Bug Fixes
+
+- **ci**: Use GITHUB_TOKEN instead of expired PAT in release workflow
+  ([#546](https://github.com/trussiumhq/trussium/pull/546),
+  [`dd5b039`](https://github.com/trussiumhq/trussium/commit/dd5b039f26b76ee958fc5de8050d5009a3ad23b6))
+
+
 ## v1.39.1 (2026-12-15)
 
 ### Bug Fixes
