@@ -129,12 +129,6 @@ def create_batch_capability_from_environment(
         return None
     api_key = _resolve_api_key(resolved_provider)
     if api_key is None:
-        if os.getenv("OLLAMA_BASE_URL", "").strip():
-            return _create_auto_routing_chat_capability(
-                provider=resolved_provider,
-                timeouts=resolved_timeouts,
-                tracer=tracer,
-            )
         return None
     return OpenAIBatchCapability(AsyncOpenAI(api_key=api_key))
 
@@ -149,12 +143,6 @@ def create_embeddings_capability_from_environment(
         return None
     api_key = _resolve_api_key(resolved_provider)
     if api_key is None:
-        if os.getenv("OLLAMA_BASE_URL", "").strip():
-            return _create_auto_routing_chat_capability(
-                provider=resolved_provider,
-                timeouts=resolved_timeouts,
-                tracer=tracer,
-            )
         return None
 
     base_url = _resolve_base_url(resolved_provider)
@@ -174,12 +162,6 @@ def create_image_generation_capability_from_environment(
     resolved_provider = provider or ProviderSettings()
     api_key = _resolve_api_key(resolved_provider)
     if api_key is None:
-        if os.getenv("OLLAMA_BASE_URL", "").strip():
-            return _create_auto_routing_chat_capability(
-                provider=resolved_provider,
-                timeouts=resolved_timeouts,
-                tracer=tracer,
-            )
         return None
     base_url = _resolve_base_url(resolved_provider)
     client = (
@@ -198,12 +180,6 @@ def create_moderation_capability_from_environment(
     resolved_provider = provider or ProviderSettings()
     api_key = _resolve_api_key(resolved_provider)
     if api_key is None:
-        if os.getenv("OLLAMA_BASE_URL", "").strip():
-            return _create_auto_routing_chat_capability(
-                provider=resolved_provider,
-                timeouts=resolved_timeouts,
-                tracer=tracer,
-            )
         return None
     base_url = _resolve_base_url(resolved_provider)
     client = (
@@ -239,12 +215,6 @@ def create_transcription_capability_from_environment(
     resolved_provider = provider or ProviderSettings()
     api_key = _resolve_api_key(resolved_provider)
     if api_key is None:
-        if os.getenv("OLLAMA_BASE_URL", "").strip():
-            return _create_auto_routing_chat_capability(
-                provider=resolved_provider,
-                timeouts=resolved_timeouts,
-                tracer=tracer,
-            )
         return None
     base_url = _resolve_base_url(resolved_provider)
     client = (
@@ -263,12 +233,6 @@ def create_speech_capability_from_environment(
     resolved_provider = provider or ProviderSettings()
     api_key = _resolve_api_key(resolved_provider)
     if api_key is None:
-        if os.getenv("OLLAMA_BASE_URL", "").strip():
-            return _create_auto_routing_chat_capability(
-                provider=resolved_provider,
-                timeouts=resolved_timeouts,
-                tracer=tracer,
-            )
         return None
     base_url = _resolve_base_url(resolved_provider)
     client = (
@@ -286,12 +250,6 @@ def create_video_capability_from_environment(
     resolved_provider = provider or ProviderSettings()
     api_key = _resolve_api_key(resolved_provider)
     if api_key is None:
-        if os.getenv("OLLAMA_BASE_URL", "").strip():
-            return _create_auto_routing_chat_capability(
-                provider=resolved_provider,
-                timeouts=resolved_timeouts,
-                tracer=tracer,
-            )
         return None
     base_url = _resolve_base_url(resolved_provider)
     client = (
