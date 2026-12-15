@@ -118,32 +118,39 @@ dist/*.tar.gz
 
 ## PyPI Trusted Publishing setup
 
-The GitHub release workflow publishes `trussium` to PyPI after the GitHub
-release artifacts pass the package smoke test. It uses the `pypi` GitHub
-environment and PyPI OIDC Trusted Publishing; no long-lived PyPI API token is
-stored in GitHub secrets.
+`trussium` is published on PyPI. Install the latest release with Python 3.12
+or newer:
 
-Before the first publication, configure the trusted publisher for the
-`trussium` project on PyPI with:
+```bash
+python -m pip install --upgrade trussium
+python -m trussium
+```
+
+The current published release is [1.30.0](https://pypi.org/project/trussium/1.30.0/).
+GitHub release artifacts remain available as well.
+
+The GitHub release workflow publishes new semantic releases after the package
+smoke test passes. It uses the `pypi` GitHub environment and PyPI OIDC Trusted
+Publishing; no long-lived PyPI API token is stored in GitHub secrets.
+
+The pending Trusted Publisher is configured for the `trussium` project with
+these values:
 
 - Owner: `trussiumhq`
 - Repository: `trussium`
 - Workflow: `release.yml`
 - Environment: `pypi`
 
-Until that publisher is registered and a release succeeds, `trussium` is not
-available from PyPI. Once registered, a maintainer can publish an existing
-stable release by manually running the `Release` workflow on `main` and
-providing its tag (for example, `v1.30.0`). The workflow verifies the tag
-matches the package version and runs the same package smoke test before
-publishing. New semantic releases publish automatically. For local use, follow
-the source checkout instructions in the repository README or download the
-wheel from a GitHub Release.
+A maintainer can publish another existing stable release by manually running
+the `Release` workflow on `main` and providing its tag. The workflow verifies
+the tag matches the package version and runs the same package smoke test
+before publishing. New semantic releases publish automatically. For local
+development, follow the source checkout instructions in the repository README.
 
 ## Current limitations
 
 - Python versions below 3.12 are unsupported.
-- PyPI publication requires the one-time Trusted Publisher registration above.
+- PyPI releases use the configured OIDC Trusted Publisher.
 - Python artifact signing and attestations are not yet configured.
 - No standalone `trussium` console-script alias is exposed; use
   `python -m trussium`.

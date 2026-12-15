@@ -96,6 +96,16 @@ The architecture is being built in public, and breaking changes are expected unt
 
 ## Quick Start
 
+Install the published runtime package with Python 3.12 or newer:
+
+```bash
+python -m pip install --upgrade trussium
+python -m trussium
+```
+
+The runtime listens on port 9000 by default. For development from a source
+checkout, use the setup below.
+
 ```bash
 git clone https://github.com/trussiumhq/trussium.git
 
@@ -114,7 +124,7 @@ Start the runtime locally:
 uv run python -m trussium
 ```
 
-Trussium listens on port 9000 by default. Health endpoints remain available
+Health endpoints remain available
 without provider credentials. Prometheus-compatible runtime metrics are
 available at `http://127.0.0.1:9000/metrics`. App-scoped OpenTelemetry tracing
 and OTLP/HTTP export are available through explicit observability settings.
