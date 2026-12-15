@@ -134,7 +134,7 @@ Before the first publication, configure the trusted publisher for the
 Until that publisher is registered and a release succeeds, `trussium` is not
 available from PyPI. Once registered, a maintainer can publish an existing
 stable release by manually running the `Release` workflow on `main` and
-providing its tag (for example, `v1.39.0`). The workflow verifies the tag
+providing its tag (for example, `v1.30.0`). The workflow verifies the tag
 matches the package version and runs the same package smoke test before
 publishing. New semantic releases publish automatically. For local use, follow
 the source checkout instructions in the repository README or download the
