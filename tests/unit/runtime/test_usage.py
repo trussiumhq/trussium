@@ -92,6 +92,4 @@ def test_usage_exporter_receives_immutable_snapshots_and_failures_are_isolated()
     meter.record()
 
     assert len(exporter.snapshots) == 2
-    assert dict(exporter.snapshots[0]) == {
-        "-:-:-": UsageSnapshot(requests=1, unknown_requests=1)
-    }
+    assert dict(exporter.snapshots[0]) == {"-:-:-": UsageSnapshot(requests=1, unknown_requests=1)}

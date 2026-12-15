@@ -269,6 +269,7 @@ def test_non_streaming_completion_crosses_full_provider_path(
             "input_tokens": 3,
             "output_tokens": 5,
             "total_tokens": 8,
+            "source": "reported",
         },
     }
 
@@ -386,6 +387,7 @@ def test_streaming_completion_crosses_full_provider_path(
                     "input_tokens": 3,
                     "output_tokens": 5,
                     "total_tokens": 8,
+                    "source": "reported",
                 },
             },
         ),
