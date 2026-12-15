@@ -48,7 +48,7 @@ jobs:
 
       - name: Run Semantic Release
         env:
-          GH_TOKEN: ${{ secrets.PAT || secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: uv run semantic-release version
 
       - name: Detect a newly created release
@@ -78,7 +78,7 @@ jobs:
       - name: Publish release packages
         if: steps.release.outputs.tag != ''
         env:
-          GH_TOKEN: ${{ secrets.PAT || secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_TAG: ${{ steps.release.outputs.tag }}
         run: uv run semantic-release publish --tag "$RELEASE_TAG"
 
