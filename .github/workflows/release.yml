@@ -4,6 +4,12 @@ on:
   push:
     branches:
       - main
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing stable release tag to publish (for example v1.39.0)"
+        required: true
+        type: string
 
 permissions:
   actions: write
@@ -12,6 +18,7 @@ permissions:
 jobs:
   release:
     name: Semantic Release
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     outputs:
       release-tag: ${{ steps.release.outputs.tag }}
@@ -118,6 +125,64 @@ jobs:
         with:
           name: pypi-distributions
           path: dist
+
+      - name: Publish with PyPI Trusted Publishing
+        uses: pypa/gh-action-pypi-publish@release/v1
+
+  publish-existing-pypi:
+    name: Publish an existing runtime release to PyPI
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/trussium/
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Validate release tag
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          if [[ ! "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Expected a stable semantic version tag, got: $RELEASE_TAG" >&2
+            exit 1
+          fi
+
+      - name: Check out tagged release
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag }}
+          fetch-depth: 0
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: uv sync
+
+      - name: Verify tag matches package version
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          python - <<'PY'
+          import os
+          import tomllib
+          from pathlib import Path
+
+          expected = os.environ["RELEASE_TAG"][1:]
+          actual = tomllib.loads(Path("pyproject.toml").read_text())["project"]["version"]
+          if actual != expected:
+              raise SystemExit(f"tag version {expected} does not match package version {actual}")
+          PY
+
+      - name: Build and validate package distributions
+        run: scripts/package-smoke-test.sh "$GITHUB_WORKSPACE/dist"
 
       - name: Publish with PyPI Trusted Publishing
         uses: pypa/gh-action-pypi-publish@release/v1
