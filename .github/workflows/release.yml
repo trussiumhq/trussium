@@ -13,6 +13,8 @@ jobs:
   release:
     name: Semantic Release
     runs-on: ubuntu-latest
+    outputs:
+      release-tag: ${{ steps.release.outputs.tag }}
 
     steps:
       - name: Checkout repository
@@ -57,6 +59,15 @@ jobs:
         if: steps.release.outputs.tag != ''
         run: scripts/package-smoke-test.sh "$GITHUB_WORKSPACE/dist"
 
+      - name: Stage distributions for PyPI publishing
+        if: steps.release.outputs.tag != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: pypi-distributions
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 1
+
       - name: Publish release packages
         if: steps.release.outputs.tag != ''
         env:
@@ -89,3 +100,24 @@ jobs:
             -f "client_payload[runtime_image]=ghcr.io/trussiumhq/trussium:$RELEASE_TAG" \
             -f "client_payload[release_url]=https://github.com/${{ github.repository }}/releases/tag/$RELEASE_TAG" \
             -f "client_payload[source_commit]=$SOURCE_COMMIT"
+
+  publish-pypi:
+    name: Publish Python distributions to PyPI
+    needs: release
+    if: needs.release.outputs.release-tag != ''
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/trussium/
+    permissions:
+      actions: read
+      id-token: write
+    steps:
+      - name: Download validated distributions
+        uses: actions/download-artifact@v4
+        with:
+          name: pypi-distributions
+          path: dist
+
+      - name: Publish with PyPI Trusted Publishing
+        uses: pypa/gh-action-pypi-publish@release/v1

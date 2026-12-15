@@ -105,7 +105,9 @@ Python Semantic Release stamps the new version, updates the changelog, builds
 the distributions, creates the tag and GitHub release, and then runs the
 package smoke test against the release `dist` directory. Only after validation
 succeeds does the release workflow attach the wheel and source distribution to
-the GitHub release. Container publication is dispatched afterward.
+the GitHub release. Container publication is dispatched afterward. A separate,
+least-privilege job then publishes those exact validated files to PyPI using
+OIDC Trusted Publishing; it does not rebuild them.
 
 The release upload configuration matches only:
 
@@ -114,14 +116,29 @@ dist/*.whl
 dist/*.tar.gz
 ```
 
-Trussium does not currently publish to PyPI or another Python package registry.
-Release consumers should download the desired artifact from the corresponding
-GitHub Release.
+## PyPI Trusted Publishing setup
+
+The GitHub release workflow publishes `trussium` to PyPI after the GitHub
+release artifacts pass the package smoke test. It uses the `pypi` GitHub
+environment and PyPI OIDC Trusted Publishing; no long-lived PyPI API token is
+stored in GitHub secrets.
+
+Before the first publication, configure the trusted publisher for the
+`trussium` project on PyPI with:
+
+- Owner: `trussiumhq`
+- Repository: `trussium`
+- Workflow: `release.yml`
+- Environment: `pypi`
+
+Until that publisher is registered and a release succeeds, `trussium` is not
+available from PyPI. For local use, follow the source checkout instructions
+in the repository README or download the wheel from a GitHub Release.
 
 ## Current limitations
 
 - Python versions below 3.12 are unsupported.
-- PyPI publication and trusted publishing are not configured.
+- PyPI publication requires the one-time Trusted Publisher registration above.
 - Python artifact signing and attestations are not yet configured.
 - No standalone `trussium` console-script alias is exposed; use
   `python -m trussium`.
