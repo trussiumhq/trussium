@@ -113,7 +113,9 @@ async def create_chat_completion(
 
         usage_meter = getattr(http_request.app.state, "usage_meter", None)
         if isinstance(usage_meter, UsageMeter):
-            usage_meter.record()
+            # Streaming providers may report usage in a terminal event, but
+            # the request-level meter cannot safely assume those events arrive.
+            usage_meter.record(usage_source="unknown")
 
         return ClosableStreamingResponse(
             content=stream_encoded_chat_events(events),
@@ -187,6 +189,7 @@ async def create_chat_completion(
                 input_tokens=completion.usage.input_tokens,
                 output_tokens=completion.usage.output_tokens,
                 total_tokens=completion.usage.total_tokens,
+                usage_source=completion.usage.source,
             )
         except UsageQuotaExceededError as error:
             raise HTTPException(

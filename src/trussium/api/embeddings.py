@@ -54,6 +54,7 @@ async def create_embeddings(
             usage_meter.record(
                 input_tokens=response.usage.input_tokens,
                 total_tokens=response.usage.total_tokens,
+                usage_source=response.usage.source,
             )
         except UsageQuotaExceededError as error:
             raise HTTPException(

@@ -286,6 +286,7 @@ def test_chat_completion_returns_normalized_response() -> None:
             "input_tokens": 3,
             "output_tokens": 6,
             "total_tokens": 9,
+            "source": "reported",
         },
     }
 
@@ -463,6 +464,7 @@ def test_chat_completion_streams_normalized_sse_events() -> None:
                     "input_tokens": 3,
                     "output_tokens": 5,
                     "total_tokens": 8,
+                    "source": "reported",
                 },
             },
         ),

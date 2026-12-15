@@ -4,9 +4,11 @@ from collections.abc import Mapping
 from contextlib import suppress
 from dataclasses import dataclass
 from types import MappingProxyType
-from typing import Protocol
+from typing import Literal, Protocol
 
 from trussium.runtime.context import get_execution_context
+
+UsageSource = Literal["reported", "estimated", "unknown"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -17,6 +19,9 @@ class UsageSnapshot:
     input_tokens: int = 0
     output_tokens: int = 0
     total_tokens: int = 0
+    reported_requests: int = 0
+    estimated_requests: int = 0
+    unknown_requests: int = 0
 
 
 class UsageQuotaExceededError(Exception):
@@ -60,8 +65,15 @@ class UsageMeter:
         input_tokens: int = 0,
         output_tokens: int = 0,
         total_tokens: int = 0,
+        usage_source: UsageSource = "unknown",
     ) -> None:
         """Record one request using the active identity scope."""
+        if usage_source not in {"reported", "estimated", "unknown"}:
+            raise ValueError("usage_source must be reported, estimated, or unknown")
+        if usage_source == "unknown":
+            # Unknown usage is counted as a request but never folded into
+            # token totals as if zero were a confirmed measurement.
+            input_tokens = output_tokens = total_tokens = 0
         key = self._identity_key()
         if key not in self._usage and len(self._usage) >= self._max_identities:
             return
@@ -73,6 +85,9 @@ class UsageMeter:
             input_tokens=previous.input_tokens + input_tokens,
             output_tokens=previous.output_tokens + output_tokens,
             total_tokens=previous.total_tokens + total_tokens,
+            reported_requests=previous.reported_requests + (usage_source == "reported"),
+            estimated_requests=previous.estimated_requests + (usage_source == "estimated"),
+            unknown_requests=previous.unknown_requests + (usage_source == "unknown"),
         )
         if self._exporter is not None:
             with suppress(Exception):

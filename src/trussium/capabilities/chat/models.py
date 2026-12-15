@@ -165,6 +165,7 @@ class TokenUsage(_ChatContract):
     input_tokens: int = Field(ge=0)
     output_tokens: int = Field(ge=0)
     total_tokens: int = Field(ge=0)
+    source: Literal["reported", "estimated", "unknown"] = "reported"
 
     @model_validator(mode="after")
     def validate_total_tokens(self) -> Self:

@@ -1,7 +1,7 @@
 # Usage metering and token accounting
 
-The runtime keeps bounded, process-local aggregates for successful chat and embeddings requests. Aggregates are keyed by the active tenant/project/application identity scope (or `-:-:-` when no identity is available) and include request count, input tokens, output tokens, and total tokens.
+The runtime keeps bounded, process-local aggregates for successful chat and embeddings requests. Aggregates are keyed by the active tenant/project/application identity scope (or `-:-:-` when no identity is available) and include request count, input tokens, output tokens, and total tokens. Normalized chat and embedding usage carries a `source` value: `reported`, `estimated`, or `unknown`. Provider-reported counts are marked `reported`; integrations can mark actual estimates as `estimated`.
 
-The meter is available to application integrations as `app.state.usage_meter` and deliberately stores no prompts, responses, credentials, or request bodies. Streaming requests increment request counts but have zero token fields because provider-neutral streaming usage is not guaranteed.
+The meter is available to application integrations as `app.state.usage_meter` and deliberately stores no prompts, responses, credentials, or request bodies. Its `UsageSnapshot` also includes `reported_requests`, `estimated_requests`, and `unknown_requests`. Streaming requests are currently marked `unknown` at request admission because a terminal usage event may not arrive. Unknown requests count toward request totals but their supplied token numbers are excluded from token aggregates, so zero is not misrepresented as confirmed measured usage.
 
-Counters are in-memory and reset on process restart. Export, durable retention, quotas, and billing remain separate governance features.
+Token totals combine known reported and estimated counts; use the provenance request counters to distinguish known from unknown requests. The runtime does not currently estimate token counts itself. Counters are in-memory and reset on process restart. Export, durable retention, quotas, and billing remain separate governance features.
