@@ -2,6 +2,69 @@
 
 <!-- version list -->
 
+## v1.39.1 (2026-12-15)
+
+### Bug Fixes
+
+- Remove erroneous OLLAMA_BASE_URL chat fallback in non-chat capabilities
+  ([#545](https://github.com/trussiumhq/trussium/pull/545),
+  [`7063bf9`](https://github.com/trussiumhq/trussium/commit/7063bf912265374e47b8ec9009f056dcebf31387))
+
+### Continuous Integration
+
+- Allow publishing existing runtime tags to PyPI
+  ([#537](https://github.com/trussiumhq/trussium/pull/537),
+  [`3f23f1c`](https://github.com/trussiumhq/trussium/commit/3f23f1cca858faef047b222f77d357503326648a))
+
+- Publish runtime package to PyPI with OIDC
+  ([#535](https://github.com/trussiumhq/trussium/pull/535),
+  [`022b352`](https://github.com/trussiumhq/trussium/commit/022b35299919230a1ea5cac94f3f483517cd3530))
+
+### Documentation
+
+- Clarify runtime maturity and positioning
+  ([`4768e7e`](https://github.com/trussiumhq/trussium/commit/4768e7e64abb1a76090635ddc54aae6b48b90027))
+
+- Classify cloud branch snapshots
+  ([`2813267`](https://github.com/trussiumhq/trussium/commit/2813267e6f12577ae9afa8f43ff1cafd5b986594))
+
+- Classify historical harness branches
+  ([`06882ea`](https://github.com/trussiumhq/trussium/commit/06882eab67ed7f759992ad9ff1c3858697726e4c))
+
+- Classify superseded provider branches
+  ([`d7e5d43`](https://github.com/trussiumhq/trussium/commit/d7e5d439cfdf6630413f3c898d98ab80dc3a9324))
+
+- Correct runtime PyPI tag example ([#538](https://github.com/trussiumhq/trussium/pull/538),
+  [`82c23a0`](https://github.com/trussiumhq/trussium/commit/82c23a0b8dc2d75ff0b74693dda869de4dd52fe2))
+
+- Record branch triage and sync policy
+  ([`ddf5bac`](https://github.com/trussiumhq/trussium/commit/ddf5bac197b04121503900583289dcdf4403b54a))
+
+- Record coordinated SDK runtime branch
+  ([`236fc4f`](https://github.com/trussiumhq/trussium/commit/236fc4f9531bf89ce4d789b922ed1ed05d9531de))
+
+- Record knowledge agent validation
+  ([`30c8872`](https://github.com/trussiumhq/trussium/commit/30c8872516127544df032886d2bf6fd7b7976286))
+
+- Record provider branch dispositions
+  ([`486607f`](https://github.com/trussiumhq/trussium/commit/486607f8bc7f926d2721aef85a2faf69b8dd6e53))
+
+- Record remaining branch triage and validation
+  ([`72858c5`](https://github.com/trussiumhq/trussium/commit/72858c5230c60095edfead9ce15fd908f5af08fa))
+
+- Remove branch triage record
+  ([`cfe8323`](https://github.com/trussiumhq/trussium/commit/cfe8323d84d1258394e0ecd7c782a8f30db791e6))
+
+- Use published runtime package in quick start
+  ([#540](https://github.com/trussiumhq/trussium/pull/540),
+  [`4fa24f4`](https://github.com/trussiumhq/trussium/commit/4fa24f466d306eea45e48d6d5e4a0e72e0745317))
+
+### Testing
+
+- Isolate provider defaults from local env
+  ([`4ab0538`](https://github.com/trussiumhq/trussium/commit/4ab0538e150839971ca42bcd6fbf6a73d37e6367))
+
+
 ## v1.39.0 (2026-12-07)
 
 ### Features
