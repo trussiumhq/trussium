@@ -1095,6 +1095,15 @@ future milestones and require their own compatibility and operational reviews.
 
 ---
 
+## Fleet Control, Adaptive Routing & Self-Hosted Observability (Shipped Foundation)
+
+- **Hub-and-Spoke Fleet Control**: `trussium.fleet.FleetRegistry` supports multi-node workstation registration and load/error-aware node selection, paired with `trussium-mcp-sandbox` (`/node/info`, `/metrics`, `SANDBOX_NODE_TOKEN`) and `trussium-agent-harness` (`/api/nodes`, persistent `fleet_nodes.json`, and Settings → Fleet UI).
+- **Adaptive Model Routing**: `trussium.fleet.AdaptiveModelRouter` tracks rolling model latency and error rates to select healthy fallbacks.
+- **Self-Hosted Observability**: `trussium-agent-harness` includes `docker-compose.observability.yml` (Prometheus + Tempo + Grafana) and `/metrics` endpoints.
+- **Next**: 1-click LAN/mDNS auto-discovery, outbound WebSocket NAT traversal for remote nodes, and wiring `FleetRegistry` / `AdaptiveModelRouter` directly into the live tool-execution loop.
+
+---
+
 ## Future Exploration
 
 Future milestones may include:
