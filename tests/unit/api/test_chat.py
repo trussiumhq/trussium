@@ -3,6 +3,7 @@
 import asyncio
 import json
 from collections.abc import AsyncIterator
+from pathlib import Path
 from typing import cast
 from unittest.mock import MagicMock
 
@@ -564,7 +565,7 @@ def test_completed_stream_with_missing_usage_is_marked_unknown() -> None:
     assert usage.unknown_usage_requests == 1
 
 
-def test_chat_stream_exports_usage_when_quota_meter_is_disabled(tmp_path) -> None:
+def test_chat_stream_exports_usage_when_quota_meter_is_disabled(tmp_path: Path) -> None:
     app = create_application(chat_capability=StubChatCapability())
     app.state.usage_meter = None
     app.state.usage_outbox = UsageEventOutbox(str(tmp_path / "usage.sqlite"))

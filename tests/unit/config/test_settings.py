@@ -1,7 +1,7 @@
 import pytest
-from pydantic import ValidationError
+from pydantic import AnyHttpUrl, ValidationError
 
-from trussium.config.settings import Environment, ProviderName, Settings
+from trussium.config.settings import Environment, ProviderName, Settings, UsageExportSettings
 
 
 def test_default_settings() -> None:
@@ -452,22 +452,24 @@ def test_usage_export_is_disabled_by_default() -> None:
 
 def test_usage_export_requires_complete_same_origin_configuration() -> None:
     with pytest.raises(ValidationError):
-        Settings(usage_export={"endpoint": "https://api.example.test/internal/v1/usage-events"})
+        UsageExportSettings(
+            endpoint=AnyHttpUrl("https://api.example.test/internal/v1/usage-events")
+        )
 
     settings = Settings(
-        usage_export={
-            "endpoint": "https://api.example.test/internal/v1/usage-events",
-            "audience": "https://api.example.test",
-            "outbox_path": "/var/lib/trussium/usage-outbox.sqlite",
-        }
+        usage_export=UsageExportSettings(
+            endpoint=AnyHttpUrl("https://api.example.test/internal/v1/usage-events"),
+            audience=AnyHttpUrl("https://api.example.test"),
+            outbox_path="/var/lib/trussium/usage-outbox.sqlite",
+        )
     )
     assert settings.usage_export.outbox_path == "/var/lib/trussium/usage-outbox.sqlite"
 
     with pytest.raises(ValidationError, match="share an origin"):
         Settings(
-            usage_export={
-                "endpoint": "https://attacker.example.test/collect",
-                "audience": "https://api.example.test",
-                "outbox_path": "/var/lib/trussium/usage-outbox.sqlite",
-            }
+            usage_export=UsageExportSettings(
+                endpoint=AnyHttpUrl("https://attacker.example.test/collect"),
+                audience=AnyHttpUrl("https://api.example.test"),
+                outbox_path="/var/lib/trussium/usage-outbox.sqlite",
+            )
         )

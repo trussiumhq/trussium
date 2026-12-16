@@ -1,13 +1,14 @@
 from __future__ import annotations
 
 import asyncio
+from pathlib import Path
 
 import httpx
 
 from trussium.runtime.usage_export import UsageEventOutbox, UsageEventPublisher
 
 
-def test_usage_outbox_survives_restart_and_retries(tmp_path) -> None:
+def test_usage_outbox_survives_restart_and_retries(tmp_path: Path) -> None:
     path = tmp_path / "usage-outbox.sqlite"
     outbox = UsageEventOutbox(str(path))
     event_id = outbox.enqueue(
@@ -32,7 +33,7 @@ def test_usage_outbox_survives_restart_and_retries(tmp_path) -> None:
     assert reopened.pending_count() == 0
 
 
-def test_unknown_usage_never_claims_zero_tokens(tmp_path) -> None:
+def test_unknown_usage_never_claims_zero_tokens(tmp_path: Path) -> None:
     outbox = UsageEventOutbox(str(tmp_path / "usage.sqlite"))
     outbox.enqueue(
         provider="ollama",
@@ -51,7 +52,7 @@ def test_unknown_usage_never_claims_zero_tokens(tmp_path) -> None:
     assert "totalTokens" not in pending[1]
 
 
-def test_publisher_sends_metadata_only_event_and_acknowledges(tmp_path) -> None:
+def test_publisher_sends_metadata_only_event_and_acknowledges(tmp_path: Path) -> None:
     outbox = UsageEventOutbox(str(tmp_path / "usage.sqlite"))
     event_id = outbox.enqueue(
         provider="gemini",

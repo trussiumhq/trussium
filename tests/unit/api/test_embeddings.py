@@ -1,5 +1,7 @@
 """Tests for the provider-neutral embeddings endpoint."""
 
+from pathlib import Path
+
 from fastapi import status
 from fastapi.testclient import TestClient
 
@@ -58,7 +60,7 @@ def test_embeddings_returns_normalized_response() -> None:
     }
 
 
-def test_embeddings_exports_usage_without_request_content(tmp_path) -> None:
+def test_embeddings_exports_usage_without_request_content(tmp_path: Path) -> None:
     registry = CapabilityRegistry()
     registry.register(
         EMBEDDINGS_CAPABILITY_NAME,
