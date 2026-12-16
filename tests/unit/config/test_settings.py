@@ -1,7 +1,7 @@
 import pytest
-from pydantic import ValidationError
+from pydantic import AnyHttpUrl, ValidationError
 
-from trussium.config.settings import Environment, ProviderName, Settings
+from trussium.config.settings import Environment, ProviderName, Settings, UsageExportSettings
 
 
 def test_default_settings() -> None:
@@ -441,3 +441,49 @@ def test_runtime_settings_reject_non_positive_grace_period(
 
     with pytest.raises(ValidationError):
         Settings()
+
+
+def test_usage_export_is_disabled_by_default() -> None:
+    settings = Settings()
+    assert settings.usage_export.endpoint is None
+    assert settings.usage_export.audience is None
+    assert settings.usage_export.outbox_path is None
+
+
+def test_usage_export_requires_complete_same_origin_configuration() -> None:
+    with pytest.raises(ValidationError):
+        UsageExportSettings(
+            endpoint=AnyHttpUrl("https://api.example.test/internal/v1/usage-events")
+        )
+
+    settings = Settings(
+        usage_export=UsageExportSettings(
+            endpoint=AnyHttpUrl("https://api.example.test/internal/v1/usage-events"),
+            audience=AnyHttpUrl("https://api.example.test"),
+            outbox_path="/var/lib/trussium/usage-outbox.sqlite",
+        )
+    )
+    assert settings.usage_export.outbox_path == "/var/lib/trussium/usage-outbox.sqlite"
+
+    with pytest.raises(ValidationError, match="share an origin"):
+        Settings(
+            usage_export=UsageExportSettings(
+                endpoint=AnyHttpUrl("https://attacker.example.test/collect"),
+                audience=AnyHttpUrl("https://api.example.test"),
+                outbox_path="/var/lib/trussium/usage-outbox.sqlite",
+            )
+        )
+
+    with pytest.raises(ValidationError, match="HTTPS"):
+        UsageExportSettings(
+            endpoint=AnyHttpUrl("http://api.example.test/internal/v1/usage-events"),
+            audience=AnyHttpUrl("http://api.example.test"),
+            outbox_path="/var/lib/trussium/usage-outbox.sqlite",
+        )
+
+    with pytest.raises(ValidationError, match="without a path"):
+        UsageExportSettings(
+            endpoint=AnyHttpUrl("https://api.example.test/internal/v1/usage-events"),
+            audience=AnyHttpUrl("https://api.example.test/identity"),
+            outbox_path="/var/lib/trussium/usage-outbox.sqlite",
+        )

@@ -1,8 +1,9 @@
 """Application factory."""
 
+import asyncio
 from asyncio import CancelledError
 from collections.abc import AsyncIterator, Sequence
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from time import perf_counter
 
 from fastapi import FastAPI
@@ -68,6 +69,7 @@ from trussium.runtime import (
     UsageMeter,
 )
 from trussium.runtime.idempotency import IdempotencyStore
+from trussium.runtime.usage_export import UsageEventOutbox, UsageEventPublisher
 from trussium.tools import ToolExecutor
 from trussium.workflows import (
     WorkflowAdmissionPolicy,
@@ -234,9 +236,22 @@ def create_application(
         timeout_seconds=resolved_settings.runtime.component_health_timeout_seconds,
     )
     resolved_workflow_lifecycle = workflow_lifecycle or WorkflowLifecycle()
+    usage_outbox: UsageEventOutbox | None = None
+    usage_publisher: UsageEventPublisher | None = None
+    usage_publisher_task: asyncio.Task[None] | None = None
+    if resolved_settings.usage_export.outbox_path is not None:
+        assert resolved_settings.usage_export.endpoint is not None
+        assert resolved_settings.usage_export.audience is not None
+        usage_outbox = UsageEventOutbox(resolved_settings.usage_export.outbox_path)
+        usage_publisher = UsageEventPublisher(
+            usage_outbox,
+            endpoint=str(resolved_settings.usage_export.endpoint),
+            audience=str(resolved_settings.usage_export.audience),
+        )
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        nonlocal usage_publisher_task
         started_at = perf_counter()
         startup_error: BaseException | None = None
         capabilities_started = False
@@ -270,6 +285,10 @@ def create_application(
                 raise
 
             capabilities_started = True
+            if usage_publisher is not None:
+                usage_publisher_task = asyncio.create_task(
+                    usage_publisher.run(), name="trussium-usage-event-publisher"
+                )
             runtime_started = True
             runtime_logger.info(
                 "Runtime started",
@@ -279,6 +298,16 @@ def create_application(
             )
             yield
         finally:
+            if usage_publisher is not None:
+                await usage_publisher.stop()
+            if usage_publisher_task is not None:
+                try:
+                    await asyncio.wait_for(usage_publisher_task, timeout=2.0)
+                except TimeoutError:
+                    usage_publisher_task.cancel()
+                    with suppress(CancelledError):
+                        await usage_publisher_task
+                usage_publisher_task = None
             if runtime_started:
                 runtime_logger.info(
                     "Runtime stopping",
@@ -444,6 +473,7 @@ def create_application(
         max_requests=resolved_settings.quota.requests,
         max_tokens=resolved_settings.quota.tokens,
     )
+    application.state.usage_outbox = usage_outbox
     application.state.audit_trail = AuditTrail()
     application.state.idempotency_store = IdempotencyStore(
         ttl_seconds=resolved_settings.runtime.idempotency_ttl_seconds,

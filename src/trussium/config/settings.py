@@ -150,6 +150,64 @@ class UsageQuotaSettings(BaseModel):
     tokens: int = Field(default=0, ge=0, le=10_000_000_000)
 
 
+class UsageExportSettings(BaseModel):
+    """Optional durable model-usage export to a trusted control plane."""
+
+    model_config = ConfigDict(frozen=True)
+
+    endpoint: AnyHttpUrl | None = Field(
+        default=None,
+        description="Usage ingestion endpoint. Must share the audience origin.",
+    )
+    audience: AnyHttpUrl | None = Field(
+        default=None,
+        description="Google workload identity token audience for the usage endpoint.",
+    )
+    outbox_path: (
+        Annotated[
+            str,
+            StringConstraints(strip_whitespace=True, min_length=1),
+        ]
+        | None
+    ) = Field(
+        default=None,
+        description="Durable SQLite outbox path on persistent storage; required when enabled.",
+    )
+
+    @model_validator(mode="after")
+    def validate_configuration(self) -> "UsageExportSettings":
+        values = (self.endpoint, self.audience, self.outbox_path)
+        if any(value is not None for value in values) and any(value is None for value in values):
+            raise ValueError("Usage export requires endpoint, audience, and outbox_path")
+        if (
+            self.endpoint is not None
+            and self.audience is not None
+            and (self.endpoint.scheme, self.endpoint.host, self.endpoint.port)
+            != (self.audience.scheme, self.audience.host, self.audience.port)
+        ):
+            raise ValueError("Usage endpoint and audience must share an origin")
+        if self.endpoint is not None and self.audience is not None:
+            urls = (self.endpoint, self.audience)
+            if any(
+                url.scheme != "https" and url.host not in {"localhost", "127.0.0.1", "::1"}
+                for url in urls
+            ):
+                raise ValueError("Usage export requires HTTPS except for loopback development")
+            if any(
+                url.username is not None
+                or url.password is not None
+                or url.query is not None
+                or url.fragment is not None
+                for url in urls
+            ):
+                raise ValueError(
+                    "Usage export URLs cannot contain credentials, queries, or fragments"
+                )
+            if self.audience.path not in {"", "/"}:
+                raise ValueError("Usage identity audience must be an origin without a path")
+        return self
+
+
 class RerankingSettings(BaseModel):
     """Dedicated privately hosted reranking provider configuration."""
 
@@ -413,6 +471,7 @@ class Settings(BaseSettings):
     authentication: AuthenticationSettings = AuthenticationSettings()
     rate_limit: RateLimitSettings = RateLimitSettings()
     quota: UsageQuotaSettings = UsageQuotaSettings()
+    usage_export: UsageExportSettings = UsageExportSettings()
     reranking: RerankingSettings = RerankingSettings()
     routing: RoutingSettings = RoutingSettings()
     timeouts: TimeoutSettings = TimeoutSettings()

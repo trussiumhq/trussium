@@ -1,5 +1,7 @@
 """Tests for the provider-neutral embeddings endpoint."""
 
+from pathlib import Path
+
 from fastapi import status
 from fastapi.testclient import TestClient
 
@@ -15,6 +17,7 @@ from trussium.capabilities.embeddings import (
     EmbeddingsResponse,
     EmbeddingsUsage,
 )
+from trussium.runtime.usage_export import UsageEventOutbox
 
 
 class StubEmbeddingsCapability:
@@ -55,6 +58,29 @@ def test_embeddings_returns_normalized_response() -> None:
         ],
         "usage": {"input_tokens": 3, "total_tokens": 3, "source": "reported"},
     }
+
+
+def test_embeddings_exports_usage_without_request_content(tmp_path: Path) -> None:
+    registry = CapabilityRegistry()
+    registry.register(
+        EMBEDDINGS_CAPABILITY_NAME,
+        StubEmbeddingsCapability(),
+        metadata=EMBEDDINGS_CAPABILITY_METADATA,
+    )
+    app = create_application(capability_registry=registry)
+    app.state.usage_outbox = UsageEventOutbox(str(tmp_path / "usage.sqlite"))
+
+    response = TestClient(app).post(
+        "/v1/embeddings",
+        json={"model": "embedding-test", "input": ["private input"]},
+    )
+
+    pending = app.state.usage_outbox.next_pending()
+    assert response.status_code == status.HTTP_200_OK
+    assert pending is not None
+    assert '"provider":"stub"' in pending[1]
+    assert '"inputTokens":3' in pending[1]
+    assert "private input" not in pending[1]
 
 
 def test_embeddings_without_registered_capability_is_unavailable() -> None:

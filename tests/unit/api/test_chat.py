@@ -3,6 +3,7 @@
 import asyncio
 import json
 from collections.abc import AsyncIterator
+from pathlib import Path
 from typing import cast
 from unittest.mock import MagicMock
 
@@ -45,6 +46,7 @@ from trussium.runtime import (
     PROVIDER_STREAM_TIMEOUT_MESSAGE,
     TimeoutChatCapability,
 )
+from trussium.runtime.usage_export import UsageEventOutbox
 
 
 class StubChatCapability:
@@ -561,6 +563,28 @@ def test_completed_stream_with_missing_usage_is_marked_unknown() -> None:
     assert usage.requests == 1
     assert usage.total_tokens == 0
     assert usage.unknown_usage_requests == 1
+
+
+def test_chat_stream_exports_usage_when_quota_meter_is_disabled(tmp_path: Path) -> None:
+    app = create_application(chat_capability=StubChatCapability())
+    app.state.usage_meter = None
+    app.state.usage_outbox = UsageEventOutbox(str(tmp_path / "usage.sqlite"))
+
+    response = TestClient(app).post(
+        "/v1/chat/completions",
+        json={
+            "model": "test-model",
+            "messages": [{"role": "user", "content": "private prompt"}],
+            "stream": True,
+        },
+    )
+
+    pending = app.state.usage_outbox.next_pending()
+    assert response.status_code == status.HTTP_200_OK
+    assert pending is not None
+    assert '"provider":"stub"' in pending[1]
+    assert '"totalTokens":8' in pending[1]
+    assert "private prompt" not in pending[1]
 
 
 def test_stream_quota_exceeded_is_reported_without_losing_observed_usage() -> None:
