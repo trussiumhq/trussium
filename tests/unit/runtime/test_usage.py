@@ -25,6 +25,7 @@ def test_usage_meter_aggregates_tokens_by_identity() -> None:
 
     snapshot = meter.snapshot()["tenant-1:project-1:app-1"]
     assert snapshot.requests == 2
+    assert snapshot.unknown_usage_requests == 1
     assert snapshot.input_tokens == 2
     assert snapshot.output_tokens == 3
     assert snapshot.total_tokens == 5
@@ -74,6 +75,25 @@ def test_usage_meter_enforces_token_quota() -> None:
     meter.record(input_tokens=4, output_tokens=5, total_tokens=9, usage_source="reported")
     with pytest.raises(UsageQuotaExceededError):
         meter.record(total_tokens=2, usage_source="reported")
+    snapshot = meter.snapshot()["-:-:-"]
+    assert snapshot.requests == 2
+    assert snapshot.total_tokens == 11
+    assert snapshot.reported_requests == 2
+    assert snapshot.unknown_requests == 0
+    assert snapshot.unknown_usage_requests == 0
+
+
+def test_usage_meter_distinguishes_unknown_usage_from_zero_tokens() -> None:
+    meter = UsageMeter()
+    meter.record(total_tokens=0)
+    meter.record()
+
+    snapshot = meter.snapshot()["-:-:-"]
+    assert snapshot.requests == 2
+    assert snapshot.total_tokens == 0
+    assert snapshot.unknown_usage_requests == 1
+    assert snapshot.reported_requests == 1
+    assert snapshot.unknown_requests == 1
 
 
 def test_usage_exporter_receives_immutable_snapshots_and_failures_are_isolated() -> None:
@@ -92,4 +112,10 @@ def test_usage_exporter_receives_immutable_snapshots_and_failures_are_isolated()
     meter.record()
 
     assert len(exporter.snapshots) == 2
-    assert dict(exporter.snapshots[0]) == {"-:-:-": UsageSnapshot(requests=1, unknown_requests=1)}
+    assert dict(exporter.snapshots[0]) == {
+        "-:-:-": UsageSnapshot(
+            requests=1,
+            unknown_requests=1,
+            unknown_usage_requests=1,
+        )
+    }

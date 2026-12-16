@@ -1496,7 +1496,7 @@ wheels = [
 
 [[package]]
 name = "trussium"
-version = "1.39.0"
+version = "1.39.3"
 source = { editable = "." }
 dependencies = [
     { name = "fastapi" },

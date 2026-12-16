@@ -548,6 +548,7 @@ def test_stream_normalizes_openai_events() -> None:
 
     assert isinstance(events[3], ChatStreamEndEvent)
     assert events[3].finish_reason is FinishReason.STOP
+    assert events[3].usage is not None
     assert events[3].usage.total_tokens == 4
 
 
@@ -637,6 +638,7 @@ def test_stream_normalizes_incomplete_response() -> None:
     assert isinstance(events[1], ChatStreamDeltaEvent)
     assert isinstance(events[2], ChatStreamEndEvent)
     assert events[2].finish_reason is FinishReason.LENGTH
+    assert events[2].usage is not None
     assert events[2].usage.total_tokens == 13
 
 

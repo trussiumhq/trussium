@@ -1,5 +1,6 @@
 """Chat-completion API endpoints."""
 
+from collections.abc import AsyncIterator
 from typing import Annotated, cast
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
@@ -17,6 +18,9 @@ from trussium.capabilities.chat import (
     ChatCapability,
     ChatCompletionRequest,
     ChatCompletionResponse,
+    ChatStreamEndEvent,
+    ChatStreamErrorEvent,
+    ChatStreamEvent,
 )
 from trussium.capabilities.errors import CapabilityExecutionError
 from trussium.capabilities.execution import CapabilityExecutionPipeline
@@ -113,9 +117,7 @@ async def create_chat_completion(
 
         usage_meter = getattr(http_request.app.state, "usage_meter", None)
         if isinstance(usage_meter, UsageMeter):
-            # Streaming providers may report usage in a terminal event, but
-            # the request-level meter cannot safely assume those events arrive.
-            usage_meter.record(usage_source="unknown")
+            events = _record_stream_usage(events, usage_meter)
 
         return ClosableStreamingResponse(
             content=stream_encoded_chat_events(events),
@@ -198,7 +200,11 @@ async def create_chat_completion(
             ) from error
 
     runtime_metrics = getattr(http_request.app.state, "runtime_metrics", None)
-    if runtime_metrics is not None and hasattr(runtime_metrics, "record_provider_call"):
+    if (
+        not (router is not None and candidates)
+        and runtime_metrics is not None
+        and hasattr(runtime_metrics, "record_provider_call")
+    ):
         runtime_metrics.record_provider_call(
             provider=getattr(completion, "provider", None) or "auto",
             model=getattr(completion, "model", None) or effective_request.model,
@@ -213,6 +219,41 @@ async def create_chat_completion(
         status_code=status.HTTP_200_OK,
         content=completion.model_dump(mode="json", exclude_none=True),
     )
+
+
+async def _record_stream_usage(
+    events: AsyncIterator[ChatStreamEvent],
+    usage_meter: UsageMeter,
+) -> AsyncIterator[ChatStreamEvent]:
+    """Meter one streaming request at its terminal event without false zeroes."""
+    recorded = False
+    try:
+        async for event in events:
+            if isinstance(event, ChatStreamEndEvent):
+                usage = event.usage
+                try:
+                    usage_meter.record(
+                        input_tokens=usage.input_tokens if usage is not None else None,
+                        output_tokens=usage.output_tokens if usage is not None else None,
+                        total_tokens=usage.total_tokens if usage is not None else None,
+                        usage_source=usage.source if usage is not None else "unknown",
+                    )
+                except UsageQuotaExceededError:
+                    yield ChatStreamErrorEvent(
+                        id=event.id,
+                        code="usage_quota_exceeded",
+                        message="Usage quota exceeded.",
+                    )
+                    recorded = True
+                    return
+                recorded = True
+            elif isinstance(event, ChatStreamErrorEvent):
+                usage_meter.record()
+                recorded = True
+            yield event
+    finally:
+        if not recorded:
+            usage_meter.record()
 
 
 def _require_chat_capability(capability: object) -> ChatCapability:

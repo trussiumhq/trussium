@@ -85,6 +85,12 @@ def create_chat_capability_from_environment(
     api_key = _resolve_api_key(resolved_provider)
 
     if api_key is None:
+        if os.getenv("OLLAMA_BASE_URL", "").strip():
+            return _create_auto_routing_chat_capability(
+                provider=resolved_provider,
+                timeouts=resolved_timeouts,
+                tracer=tracer,
+            )
         return None
 
     base_url = _resolve_base_url(resolved_provider)

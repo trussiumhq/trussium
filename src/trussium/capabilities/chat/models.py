@@ -220,7 +220,7 @@ class ChatStreamEndEvent(_ChatContract):
     type: Literal["end"] = "end"
     id: str = Field(min_length=1)
     finish_reason: FinishReason
-    usage: TokenUsage
+    usage: TokenUsage | None = None
 
 
 class ChatStreamErrorEvent(_ChatContract):
