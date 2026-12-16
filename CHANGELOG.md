@@ -2,6 +2,14 @@
 
 <!-- version list -->
 
+## v1.39.3 (2026-12-16)
+
+### Bug Fixes
+
+- Account for streamed usage accurately ([#548](https://github.com/trussiumhq/trussium/pull/548),
+  [`527962e`](https://github.com/trussiumhq/trussium/commit/527962e99eb90d03a3b1e1589383711af4dc3ed0))
+
+
 ## v1.39.2 (2026-12-15)
 
 ### Bug Fixes
