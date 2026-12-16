@@ -70,6 +70,13 @@ def main(arguments: Sequence[str] | None = None) -> None:
         help="output format (default: json)",
     )
     commands.add_parser("version", help="print the installed runtime version")
+    provider_cmd = commands.add_parser("provider", help="manage pluggable provider packages")
+    provider_sub = provider_cmd.add_subparsers(dest="provider_command", required=True)
+    provider_sub.add_parser("list", help="list installed trussium.providers entry points")
+    p_install = provider_sub.add_parser("install", help="install a provider plugin package")
+    p_install.add_argument("name", help="provider name (e.g. anthropic) or package name")
+    p_uninstall = provider_sub.add_parser("uninstall", help="uninstall a provider plugin package")
+    p_uninstall.add_argument("name", help="provider name (e.g. anthropic) or package name")
     parsed = parser.parse_args(arguments)
 
     if parsed.command == "serve":
@@ -87,7 +94,41 @@ def main(arguments: Sequence[str] | None = None) -> None:
     if parsed.command == "diagnostics":
         _diagnostics(parsed.url, provider=parsed.provider, output_format=parsed.format)
         return
+    if parsed.command == "provider":
+        _provider_command(parsed.provider_command, getattr(parsed, "name", None))
+        return
     print(__version__)
+
+
+def _provider_package_name(name: str) -> str:
+    cleaned = name.strip()
+    if cleaned.startswith("trussium-provider-"):
+        return cleaned
+    return f"trussium-provider-{cleaned}"
+
+
+def _provider_command(action: str, name: str | None) -> None:
+    import importlib.metadata
+    import subprocess
+    import sys
+
+    if action == "list":
+        eps = sorted(
+            importlib.metadata.entry_points(group="trussium.providers"),
+            key=lambda e: e.name,
+        )
+        print(json.dumps({"providers": [{"name": ep.name, "value": ep.value} for ep in eps]}))
+        return
+    if not name:
+        raise SystemExit(2)
+    pkg = _provider_package_name(name)
+    if action == "install":
+        subprocess.run([sys.executable, "-m", "pip", "install", pkg], check=True)
+        return
+    if action == "uninstall":
+        subprocess.run([sys.executable, "-m", "pip", "uninstall", "-y", pkg], check=True)
+        return
+    raise SystemExit(2)
 
 
 def _validate_configuration() -> None:
