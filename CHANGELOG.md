@@ -2,6 +2,25 @@
 
 <!-- version list -->
 
+## v1.41.0 (2026-12-16)
+
+### Bug Fixes
+
+- **runtime**: Satisfy strict usage export checks
+  ([#550](https://github.com/trussiumhq/trussium/pull/550),
+  [`2db5a8f`](https://github.com/trussiumhq/trussium/commit/2db5a8fe726a2cbf687093e648005275cfe8ecf2))
+
+- **runtime**: Secure usage export endpoint config
+  ([#550](https://github.com/trussiumhq/trussium/pull/550),
+  [`2db5a8f`](https://github.com/trussiumhq/trussium/commit/2db5a8fe726a2cbf687093e648005275cfe8ecf2))
+
+### Features
+
+- **runtime**: Export usage through durable outbox
+  ([#550](https://github.com/trussiumhq/trussium/pull/550),
+  [`2db5a8f`](https://github.com/trussiumhq/trussium/commit/2db5a8fe726a2cbf687093e648005275cfe8ecf2))
+
+
 ## v1.40.0 (2026-12-16)
 
 ### Features
