@@ -441,3 +441,33 @@ def test_runtime_settings_reject_non_positive_grace_period(
 
     with pytest.raises(ValidationError):
         Settings()
+
+
+def test_usage_export_is_disabled_by_default() -> None:
+    settings = Settings()
+    assert settings.usage_export.endpoint is None
+    assert settings.usage_export.audience is None
+    assert settings.usage_export.outbox_path is None
+
+
+def test_usage_export_requires_complete_same_origin_configuration() -> None:
+    with pytest.raises(ValidationError):
+        Settings(usage_export={"endpoint": "https://api.example.test/internal/v1/usage-events"})
+
+    settings = Settings(
+        usage_export={
+            "endpoint": "https://api.example.test/internal/v1/usage-events",
+            "audience": "https://api.example.test",
+            "outbox_path": "/var/lib/trussium/usage-outbox.sqlite",
+        }
+    )
+    assert settings.usage_export.outbox_path == "/var/lib/trussium/usage-outbox.sqlite"
+
+    with pytest.raises(ValidationError, match="share an origin"):
+        Settings(
+            usage_export={
+                "endpoint": "https://attacker.example.test/collect",
+                "audience": "https://api.example.test",
+                "outbox_path": "/var/lib/trussium/usage-outbox.sqlite",
+            }
+        )

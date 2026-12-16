@@ -1,6 +1,7 @@
 """Chat-completion API endpoints."""
 
 from collections.abc import AsyncIterator
+from contextlib import suppress
 from typing import Annotated, cast
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
@@ -21,6 +22,7 @@ from trussium.capabilities.chat import (
     ChatStreamEndEvent,
     ChatStreamErrorEvent,
     ChatStreamEvent,
+    ChatStreamStartEvent,
 )
 from trussium.capabilities.errors import CapabilityExecutionError
 from trussium.capabilities.execution import CapabilityExecutionPipeline
@@ -33,6 +35,7 @@ from trussium.errors import ProviderError
 from trussium.providers import Provider, ProviderRouter
 from trussium.runtime import UsageMeter, UsageQuotaExceededError
 from trussium.runtime.idempotency import IdempotencyConflictError, IdempotencyStore
+from trussium.runtime.usage_export import UsageEventOutbox
 
 router = APIRouter(
     prefix="/v1/chat",
@@ -116,8 +119,13 @@ async def create_chat_completion(
             raise _chat_capability_unavailable() from error
 
         usage_meter = getattr(http_request.app.state, "usage_meter", None)
-        if isinstance(usage_meter, UsageMeter):
-            events = _record_stream_usage(events, usage_meter)
+        usage_outbox = getattr(http_request.app.state, "usage_outbox", None)
+        if isinstance(usage_meter, UsageMeter) or isinstance(usage_outbox, UsageEventOutbox):
+            events = _record_stream_usage(
+                events,
+                usage_meter if isinstance(usage_meter, UsageMeter) else None,
+                usage_outbox if isinstance(usage_outbox, UsageEventOutbox) else None,
+            )
 
         return ClosableStreamingResponse(
             content=stream_encoded_chat_events(events),
@@ -184,6 +192,19 @@ async def create_chat_completion(
     except IdempotencyConflictError as error:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(error)) from error
 
+    usage_outbox = getattr(http_request.app.state, "usage_outbox", None)
+    if isinstance(usage_outbox, UsageEventOutbox):
+        with suppress(Exception):
+            usage_outbox.enqueue(
+                provider=completion.provider,
+                model=completion.model,
+                outcome="success",
+                token_provenance=completion.usage.source,
+                input_tokens=completion.usage.input_tokens,
+                output_tokens=completion.usage.output_tokens,
+                total_tokens=completion.usage.total_tokens,
+            )
+
     usage_meter = getattr(http_request.app.state, "usage_meter", None)
     if isinstance(usage_meter, UsageMeter):
         try:
@@ -223,36 +244,55 @@ async def create_chat_completion(
 
 async def _record_stream_usage(
     events: AsyncIterator[ChatStreamEvent],
-    usage_meter: UsageMeter,
+    usage_meter: UsageMeter | None,
+    usage_outbox: UsageEventOutbox | None = None,
 ) -> AsyncIterator[ChatStreamEvent]:
     """Meter one streaming request at its terminal event without false zeroes."""
     recorded = False
+    provider = "unknown"
+    model = "unknown"
     try:
         async for event in events:
+            if isinstance(event, ChatStreamStartEvent):
+                provider = event.provider
+                model = event.model
             if isinstance(event, ChatStreamEndEvent):
                 usage = event.usage
-                try:
-                    usage_meter.record(
-                        input_tokens=usage.input_tokens if usage is not None else None,
-                        output_tokens=usage.output_tokens if usage is not None else None,
-                        total_tokens=usage.total_tokens if usage is not None else None,
-                        usage_source=usage.source if usage is not None else "unknown",
-                    )
-                except UsageQuotaExceededError:
-                    yield ChatStreamErrorEvent(
-                        id=event.id,
-                        code="usage_quota_exceeded",
-                        message="Usage quota exceeded.",
-                    )
-                    recorded = True
-                    return
+                if usage_outbox is not None:
+                    with suppress(Exception):
+                        usage_outbox.enqueue(
+                            provider=provider,
+                            model=model,
+                            outcome="success",
+                            token_provenance=usage.source if usage is not None else "unknown",
+                            input_tokens=usage.input_tokens if usage is not None else None,
+                            output_tokens=usage.output_tokens if usage is not None else None,
+                            total_tokens=usage.total_tokens if usage is not None else None,
+                        )
+                if usage_meter is not None:
+                    try:
+                        usage_meter.record(
+                            input_tokens=usage.input_tokens if usage is not None else None,
+                            output_tokens=usage.output_tokens if usage is not None else None,
+                            total_tokens=usage.total_tokens if usage is not None else None,
+                            usage_source=usage.source if usage is not None else "unknown",
+                        )
+                    except UsageQuotaExceededError:
+                        yield ChatStreamErrorEvent(
+                            id=event.id,
+                            code="usage_quota_exceeded",
+                            message="Usage quota exceeded.",
+                        )
+                        recorded = True
+                        return
                 recorded = True
             elif isinstance(event, ChatStreamErrorEvent):
-                usage_meter.record()
+                if usage_meter is not None:
+                    usage_meter.record()
                 recorded = True
             yield event
     finally:
-        if not recorded:
+        if not recorded and usage_meter is not None:
             usage_meter.record()
 
 

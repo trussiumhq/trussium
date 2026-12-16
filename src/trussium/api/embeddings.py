@@ -1,5 +1,6 @@
 """Embeddings API endpoint."""
 
+from contextlib import suppress
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
@@ -17,6 +18,7 @@ from trussium.capabilities.errors import CapabilityExecutionError
 from trussium.capabilities.execution import CapabilityExecutionPipeline
 from trussium.capabilities.registry import CapabilityContractMismatchError, CapabilityNotFoundError
 from trussium.runtime import UsageMeter, UsageQuotaExceededError
+from trussium.runtime.usage_export import UsageEventOutbox
 
 router = APIRouter(prefix="/v1", tags=["embeddings"])
 
@@ -47,6 +49,19 @@ async def create_embeddings(
             status_code=capability_error_status_code(error.category),
             detail={"code": error.code, "message": error.message},
         ) from error
+
+    usage_outbox = getattr(http_request.app.state, "usage_outbox", None)
+    if isinstance(usage_outbox, UsageEventOutbox):
+        with suppress(Exception):
+            usage_outbox.enqueue(
+                provider=response.provider,
+                model=response.model,
+                outcome="success",
+                token_provenance=response.usage.source,
+                input_tokens=response.usage.input_tokens,
+                output_tokens=0,
+                total_tokens=response.usage.total_tokens,
+            )
 
     usage_meter = getattr(http_request.app.state, "usage_meter", None)
     if isinstance(usage_meter, UsageMeter):
