@@ -2,6 +2,21 @@
 
 <!-- version list -->
 
+## v1.43.0 (2026-12-16)
+
+### Documentation
+
+- Update ROADMAP.md with Fleet Control, Adaptive Routing, and Observability
+  ([#556](https://github.com/trussiumhq/trussium/pull/556),
+  [`73d2dd5`](https://github.com/trussiumhq/trussium/commit/73d2dd5cb92ed998bee826fd25875ea9bd3ee823))
+
+### Features
+
+- Add trussium provider list/install/uninstall CLI commands
+  ([#558](https://github.com/trussiumhq/trussium/pull/558),
+  [`16a8419`](https://github.com/trussiumhq/trussium/commit/16a841997394f40c2f9b826b84cc3a76d0ff6384))
+
+
 ## v1.42.0 (2026-12-16)
 
 ### Features
