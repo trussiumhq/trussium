@@ -191,6 +191,7 @@ async def create_chat_completion(
                 input_tokens=completion.usage.input_tokens,
                 output_tokens=completion.usage.output_tokens,
                 total_tokens=completion.usage.total_tokens,
+                usage_source=completion.usage.source,
             )
         except UsageQuotaExceededError as error:
             raise HTTPException(
@@ -235,6 +236,7 @@ async def _record_stream_usage(
                         input_tokens=usage.input_tokens if usage is not None else None,
                         output_tokens=usage.output_tokens if usage is not None else None,
                         total_tokens=usage.total_tokens if usage is not None else None,
+                        usage_source=usage.source if usage is not None else "unknown",
                     )
                 except UsageQuotaExceededError:
                     yield ChatStreamErrorEvent(

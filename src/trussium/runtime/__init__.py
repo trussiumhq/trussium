@@ -53,7 +53,13 @@ from trussium.runtime.timeouts import (
     PROVIDER_STREAM_TIMEOUT_MESSAGE,
     TimeoutChatCapability,
 )
-from trussium.runtime.usage import UsageExporter, UsageMeter, UsageQuotaExceededError, UsageSnapshot
+from trussium.runtime.usage import (
+    UsageExporter,
+    UsageMeter,
+    UsageQuotaExceededError,
+    UsageSnapshot,
+    UsageSource,
+)
 
 __all__ = [
     "COMPONENT_HEALTH_CHECK_FAILED",
@@ -94,6 +100,7 @@ __all__ = [
     "UsageMeter",
     "UsageQuotaExceededError",
     "UsageSnapshot",
+    "UsageSource",
     "bind_execution_context",
     "generate_execution_id",
     "get_execution_context",

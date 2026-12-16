@@ -53,7 +53,7 @@ def test_embeddings_returns_normalized_response() -> None:
             {"index": 0, "embedding": [0.0, 1.0]},
             {"index": 1, "embedding": [1.0, 1.0]},
         ],
-        "usage": {"input_tokens": 3, "total_tokens": 3},
+        "usage": {"input_tokens": 3, "total_tokens": 3, "source": "reported"},
     }
 
 

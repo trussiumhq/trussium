@@ -18,8 +18,8 @@ def test_usage_meter_aggregates_tokens_by_identity() -> None:
         ExecutionContext(tenant_id="tenant-1", project_id="project-1", application_id="app-1")
     )
     try:
-        meter.record(input_tokens=2, output_tokens=3, total_tokens=5)
-        meter.record()
+        meter.record(input_tokens=2, output_tokens=3, total_tokens=5, usage_source="reported")
+        meter.record(usage_source="unknown")
     finally:
         reset_execution_context(token)
 
@@ -29,6 +29,29 @@ def test_usage_meter_aggregates_tokens_by_identity() -> None:
     assert snapshot.input_tokens == 2
     assert snapshot.output_tokens == 3
     assert snapshot.total_tokens == 5
+    assert snapshot.reported_requests == 1
+    assert snapshot.unknown_requests == 1
+    assert snapshot.estimated_requests == 0
+
+
+def test_usage_meter_tracks_estimates_and_does_not_treat_unknown_as_zero_tokens() -> None:
+    meter = UsageMeter()
+    meter.record(input_tokens=4, output_tokens=3, total_tokens=7, usage_source="estimated")
+    meter.record(input_tokens=100, output_tokens=50, total_tokens=150, usage_source="unknown")
+
+    snapshot = meter.snapshot()["-:-:-"]
+    assert snapshot.requests == 2
+    assert snapshot.input_tokens == 4
+    assert snapshot.output_tokens == 3
+    assert snapshot.total_tokens == 7
+    assert snapshot.estimated_requests == 1
+    assert snapshot.unknown_requests == 1
+
+
+def test_usage_meter_rejects_invalid_provenance() -> None:
+    meter = UsageMeter()
+    with pytest.raises(ValueError, match="usage_source"):
+        meter.record(usage_source="guessed")  # type: ignore[arg-type]
 
 
 def test_usage_meter_bounds_identity_cardinality() -> None:
@@ -49,12 +72,15 @@ def test_usage_meter_bounds_identity_cardinality() -> None:
 
 def test_usage_meter_enforces_token_quota() -> None:
     meter = UsageMeter(max_tokens=10)
-    meter.record(input_tokens=4, output_tokens=5, total_tokens=9)
+    meter.record(input_tokens=4, output_tokens=5, total_tokens=9, usage_source="reported")
     with pytest.raises(UsageQuotaExceededError):
-        meter.record(total_tokens=2)
+        meter.record(total_tokens=2, usage_source="reported")
     snapshot = meter.snapshot()["-:-:-"]
     assert snapshot.requests == 2
     assert snapshot.total_tokens == 11
+    assert snapshot.reported_requests == 2
+    assert snapshot.unknown_requests == 0
+    assert snapshot.unknown_usage_requests == 0
 
 
 def test_usage_meter_distinguishes_unknown_usage_from_zero_tokens() -> None:
@@ -66,6 +92,8 @@ def test_usage_meter_distinguishes_unknown_usage_from_zero_tokens() -> None:
     assert snapshot.requests == 2
     assert snapshot.total_tokens == 0
     assert snapshot.unknown_usage_requests == 1
+    assert snapshot.reported_requests == 1
+    assert snapshot.unknown_requests == 1
 
 
 def test_usage_exporter_receives_immutable_snapshots_and_failures_are_isolated() -> None:
@@ -85,5 +113,9 @@ def test_usage_exporter_receives_immutable_snapshots_and_failures_are_isolated()
 
     assert len(exporter.snapshots) == 2
     assert dict(exporter.snapshots[0]) == {
-        "-:-:-": UsageSnapshot(requests=1, unknown_usage_requests=1)
+        "-:-:-": UsageSnapshot(
+            requests=1,
+            unknown_requests=1,
+            unknown_usage_requests=1,
+        )
     }

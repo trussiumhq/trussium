@@ -4,9 +4,11 @@ from collections.abc import Mapping
 from contextlib import suppress
 from dataclasses import dataclass
 from types import MappingProxyType
-from typing import Protocol
+from typing import Literal, Protocol
 
 from trussium.runtime.context import get_execution_context
+
+UsageSource = Literal["reported", "estimated", "unknown"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -17,6 +19,9 @@ class UsageSnapshot:
     input_tokens: int = 0
     output_tokens: int = 0
     total_tokens: int = 0
+    reported_requests: int = 0
+    estimated_requests: int = 0
+    unknown_requests: int = 0
     unknown_usage_requests: int = 0
 
 
@@ -61,12 +66,15 @@ class UsageMeter:
         input_tokens: int | None = None,
         output_tokens: int | None = None,
         total_tokens: int | None = None,
+        usage_source: UsageSource | None = None,
     ) -> None:
-        """Record one request and any reported usage in the active identity scope.
-
-        A missing total is distinct from an actual zero-token response and is
-        tracked in ``unknown_usage_requests``.
-        """
+        """Record a request and known token usage in the active identity scope."""
+        if usage_source is None:
+            usage_source = "reported" if total_tokens is not None else "unknown"
+        if usage_source not in {"reported", "estimated", "unknown"}:
+            raise ValueError("usage_source must be reported, estimated, or unknown")
+        if usage_source == "unknown":
+            input_tokens = output_tokens = total_tokens = None
         key = self._identity_key()
         if key not in self._usage and len(self._usage) >= self._max_identities:
             return
@@ -80,6 +88,9 @@ class UsageMeter:
             input_tokens=previous.input_tokens + (input_tokens or 0),
             output_tokens=previous.output_tokens + (output_tokens or 0),
             total_tokens=previous.total_tokens + reported_total,
+            reported_requests=previous.reported_requests + (usage_source == "reported"),
+            estimated_requests=previous.estimated_requests + (usage_source == "estimated"),
+            unknown_requests=previous.unknown_requests + (usage_source == "unknown"),
             unknown_usage_requests=previous.unknown_usage_requests + int(total_tokens is None),
         )
         if self._exporter is not None:

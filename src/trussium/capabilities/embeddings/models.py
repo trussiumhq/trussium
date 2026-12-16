@@ -1,6 +1,6 @@
 """Immutable provider-neutral embeddings values."""
 
-from typing import Self
+from typing import Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -23,6 +23,7 @@ class EmbeddingsUsage(_EmbeddingsContract):
 
     input_tokens: int = Field(ge=0)
     total_tokens: int = Field(ge=0)
+    source: Literal["reported", "estimated", "unknown"] = "reported"
 
     @model_validator(mode="after")
     def validate_total_tokens(self) -> Self:
