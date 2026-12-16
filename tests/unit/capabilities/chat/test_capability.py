@@ -162,4 +162,5 @@ def test_stream_can_be_consumed_through_protocol() -> None:
 
     assert isinstance(events[3], ChatStreamEndEvent)
     assert events[3].finish_reason is FinishReason.STOP
+    assert events[3].usage is not None
     assert events[3].usage.total_tokens == 4
