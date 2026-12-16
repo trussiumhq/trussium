@@ -17,6 +17,7 @@ class UsageSnapshot:
     input_tokens: int = 0
     output_tokens: int = 0
     total_tokens: int = 0
+    unknown_usage_requests: int = 0
 
 
 class UsageQuotaExceededError(Exception):
@@ -57,28 +58,40 @@ class UsageMeter:
     def record(
         self,
         *,
-        input_tokens: int = 0,
-        output_tokens: int = 0,
-        total_tokens: int = 0,
+        input_tokens: int | None = None,
+        output_tokens: int | None = None,
+        total_tokens: int | None = None,
     ) -> None:
-        """Record one request using the active identity scope."""
+        """Record one request and any reported usage in the active identity scope.
+
+        A missing total is distinct from an actual zero-token response and is
+        tracked in ``unknown_usage_requests``.
+        """
         key = self._identity_key()
         if key not in self._usage and len(self._usage) >= self._max_identities:
             return
         previous = self._usage.get(key, UsageSnapshot())
-        if self._max_tokens > 0 and previous.total_tokens + total_tokens > self._max_tokens:
-            raise UsageQuotaExceededError("Token usage quota exceeded")
+        reported_total = total_tokens or 0
+        quota_exceeded = (
+            self._max_tokens > 0 and previous.total_tokens + reported_total > self._max_tokens
+        )
         self._usage[key] = UsageSnapshot(
             requests=previous.requests + 1,
-            input_tokens=previous.input_tokens + input_tokens,
-            output_tokens=previous.output_tokens + output_tokens,
-            total_tokens=previous.total_tokens + total_tokens,
+            input_tokens=previous.input_tokens + (input_tokens or 0),
+            output_tokens=previous.output_tokens + (output_tokens or 0),
+            total_tokens=previous.total_tokens + reported_total,
+            unknown_usage_requests=previous.unknown_usage_requests + int(total_tokens is None),
         )
         if self._exporter is not None:
             with suppress(Exception):
                 self._exporter.export(MappingProxyType(dict(self._usage)))
                 # Export integrations are operationally optional and must not
                 # affect provider execution or request completion.
+        if quota_exceeded:
+            # The provider has already performed the work; retain actual usage
+            # for accounting even when the caller must be told the quota was
+            # exceeded.
+            raise UsageQuotaExceededError("Token usage quota exceeded")
 
     def snapshot(self) -> dict[str, UsageSnapshot]:
         """Return a copy of all bounded usage aggregates."""

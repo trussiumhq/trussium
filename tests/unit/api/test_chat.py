@@ -36,6 +36,8 @@ from trussium.capabilities.errors import (
     CapabilityExecutionError,
 )
 from trussium.config import RuntimeSettings, Settings
+from trussium.config.settings import UsageQuotaSettings
+from trussium.providers import ProviderMetadata, ProviderRegistry
 from trussium.runtime import (
     PROVIDER_REQUEST_TIMEOUT_CODE,
     PROVIDER_REQUEST_TIMEOUT_MESSAGE,
@@ -105,6 +107,25 @@ class StubChatCapability:
                 output_tokens=5,
                 total_tokens=8,
             ),
+        )
+
+
+class RoutedStubProvider:
+    """Provider wrapper for exercising provider-router telemetry."""
+
+    metadata = ProviderMetadata(name="stub", version="1.0.0", capabilities=(CHAT_CAPABILITY_NAME,))
+
+    def __init__(self) -> None:
+        self.capabilities: tuple[object, ...] = (StubChatCapability(),)
+
+
+class UnknownUsageStreamCapability(StubChatCapability):
+    async def stream(self, request: ChatCompletionRequest) -> AsyncIterator[ChatStreamEvent]:
+        yield ChatStreamStartEvent(id="unknown-usage", provider="stub", model=request.model)
+        yield ChatStreamEndEvent(
+            id="unknown-usage",
+            finish_reason=FinishReason.STOP,
+            usage=None,
         )
 
 
@@ -312,6 +333,29 @@ def test_registered_chat_capability_is_the_http_execution_source() -> None:
     assert registry.sealed is True
 
 
+def test_provider_router_records_success_metrics_once() -> None:
+    app = create_application(provider_registry=ProviderRegistry((RoutedStubProvider(),)))
+    metrics = app.state.runtime_metrics
+    before = metrics.provider_telemetry_snapshot()["providers"]
+    previous = next(
+        (row for row in before if row["provider"] == "stub"),
+        {"requests": 0, "total_tokens": 0},
+    )
+    response = TestClient(app).post(
+        "/v1/chat/completions",
+        json={"model": "test-model", "messages": [{"role": "user", "content": "Hello."}]},
+    )
+
+    assert response.status_code == status.HTTP_200_OK
+    current = next(
+        row
+        for row in metrics.provider_telemetry_snapshot()["providers"]
+        if row["provider"] == "stub"
+    )
+    assert int(current["requests"]) - int(previous["requests"]) == 1
+    assert int(current["total_tokens"]) - int(previous["total_tokens"]) == 9
+
+
 def test_non_streaming_chat_executes_through_application_pipeline() -> None:
     """The JSON path should use the composed generic execution boundary."""
     app = create_application(chat_capability=StubChatCapability())
@@ -467,6 +511,84 @@ def test_chat_completion_streams_normalized_sse_events() -> None:
             },
         ),
     ]
+    usage = app.state.usage_meter.snapshot()["-:-:-"]
+    assert usage.requests == 1
+    assert usage.total_tokens == 8
+    assert usage.unknown_usage_requests == 0
+
+
+def test_failed_chat_stream_counts_request_without_claiming_token_usage() -> None:
+    app = create_application(
+        chat_capability=FailingChatCapability(
+            CapabilityExecutionError(
+                code="provider_unavailable",
+                message="Provider unavailable.",
+                category=CapabilityErrorCategory.UPSTREAM_FAILURE,
+            )
+        ),
+    )
+    response = TestClient(app).post(
+        "/v1/chat/completions",
+        json={
+            "model": "test-model",
+            "messages": [{"role": "user", "content": "Hi"}],
+            "stream": True,
+        },
+    )
+
+    assert response.status_code == status.HTTP_200_OK
+    usage = app.state.usage_meter.snapshot()["-:-:-"]
+    assert usage.requests == 1
+    assert usage.total_tokens == 0
+    assert usage.unknown_usage_requests == 1
+
+
+def test_completed_stream_with_missing_usage_is_marked_unknown() -> None:
+    app = create_application(chat_capability=UnknownUsageStreamCapability())
+    response = TestClient(app).post(
+        "/v1/chat/completions",
+        json={
+            "model": "test-model",
+            "messages": [{"role": "user", "content": "Hi"}],
+            "stream": True,
+        },
+    )
+
+    assert response.status_code == status.HTTP_200_OK
+    usage = app.state.usage_meter.snapshot()["-:-:-"]
+    assert usage.requests == 1
+    assert usage.total_tokens == 0
+    assert usage.unknown_usage_requests == 1
+
+
+def test_stream_quota_exceeded_is_reported_without_losing_observed_usage() -> None:
+    app = create_application(
+        settings=Settings(quota=UsageQuotaSettings(tokens=4)),
+        chat_capability=StubChatCapability(),
+    )
+    response = TestClient(app).post(
+        "/v1/chat/completions",
+        json={
+            "model": "test-model",
+            "messages": [{"role": "user", "content": "Hi"}],
+            "stream": True,
+        },
+    )
+
+    assert response.status_code == status.HTTP_200_OK
+    events = parse_sse_events(response.text)
+    assert events[-1] == (
+        "error",
+        {
+            "type": "error",
+            "id": "chat-test-stream-1",
+            "code": "usage_quota_exceeded",
+            "message": "Usage quota exceeded.",
+        },
+    )
+    usage = app.state.usage_meter.snapshot()["-:-:-"]
+    assert usage.requests == 1
+    assert usage.total_tokens == 8
 
 
 def test_chat_completion_returns_normalized_provider_error() -> None:

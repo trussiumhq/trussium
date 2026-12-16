@@ -10,7 +10,7 @@ Identity and authorization controls need usage signals for future quotas and bud
 
 ## Decision
 
-Add a bounded process-local `UsageMeter` that aggregates request counts and provider-normalized token usage by tenant/project/application identity. Chat and embeddings record their normalized response usage; streaming records a request without assuming token metadata. The meter is exposed through application state for later export integration and stores no payloads.
+Add a bounded process-local `UsageMeter` that aggregates request counts and provider-normalized token usage by tenant/project/application identity. Chat and embeddings record normalized usage; streams record end-event usage when available and count failures/interruption separately as unknown usage. The meter is exposed through application state for later export integration and stores no payloads.
 
 ## Consequences
 
