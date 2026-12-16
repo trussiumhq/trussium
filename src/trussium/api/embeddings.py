@@ -1,6 +1,6 @@
 """Embeddings API endpoint."""
 
-from contextlib import suppress
+import logging
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
@@ -21,6 +21,7 @@ from trussium.runtime import UsageMeter, UsageQuotaExceededError
 from trussium.runtime.usage_export import UsageEventOutbox
 
 router = APIRouter(prefix="/v1", tags=["embeddings"])
+logger = logging.getLogger(__name__)
 
 
 @router.post("/embeddings", response_model=EmbeddingsResponse, status_code=status.HTTP_200_OK)
@@ -52,7 +53,7 @@ async def create_embeddings(
 
     usage_outbox = getattr(http_request.app.state, "usage_outbox", None)
     if isinstance(usage_outbox, UsageEventOutbox):
-        with suppress(Exception):
+        try:
             usage_outbox.enqueue(
                 provider=response.provider,
                 model=response.model,
@@ -61,6 +62,11 @@ async def create_embeddings(
                 input_tokens=response.usage.input_tokens,
                 output_tokens=0,
                 total_tokens=response.usage.total_tokens,
+            )
+        except Exception as error:
+            logger.warning(
+                "Usage export event could not be queued",
+                extra={"error_type": type(error).__name__},
             )
 
     usage_meter = getattr(http_request.app.state, "usage_meter", None)

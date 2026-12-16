@@ -473,3 +473,17 @@ def test_usage_export_requires_complete_same_origin_configuration() -> None:
                 outbox_path="/var/lib/trussium/usage-outbox.sqlite",
             )
         )
+
+    with pytest.raises(ValidationError, match="HTTPS"):
+        UsageExportSettings(
+            endpoint=AnyHttpUrl("http://api.example.test/internal/v1/usage-events"),
+            audience=AnyHttpUrl("http://api.example.test"),
+            outbox_path="/var/lib/trussium/usage-outbox.sqlite",
+        )
+
+    with pytest.raises(ValidationError, match="without a path"):
+        UsageExportSettings(
+            endpoint=AnyHttpUrl("https://api.example.test/internal/v1/usage-events"),
+            audience=AnyHttpUrl("https://api.example.test/identity"),
+            outbox_path="/var/lib/trussium/usage-outbox.sqlite",
+        )

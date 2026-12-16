@@ -1,7 +1,7 @@
 """Chat-completion API endpoints."""
 
+import logging
 from collections.abc import AsyncIterator
-from contextlib import suppress
 from typing import Annotated, cast
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
@@ -41,6 +41,7 @@ router = APIRouter(
     prefix="/v1/chat",
     tags=["chat"],
 )
+logger = logging.getLogger(__name__)
 
 
 @router.post(
@@ -194,7 +195,7 @@ async def create_chat_completion(
 
     usage_outbox = getattr(http_request.app.state, "usage_outbox", None)
     if isinstance(usage_outbox, UsageEventOutbox):
-        with suppress(Exception):
+        try:
             usage_outbox.enqueue(
                 provider=completion.provider,
                 model=completion.model,
@@ -203,6 +204,11 @@ async def create_chat_completion(
                 input_tokens=completion.usage.input_tokens,
                 output_tokens=completion.usage.output_tokens,
                 total_tokens=completion.usage.total_tokens,
+            )
+        except Exception as error:
+            logger.warning(
+                "Usage export event could not be queued",
+                extra={"error_type": type(error).__name__},
             )
 
     usage_meter = getattr(http_request.app.state, "usage_meter", None)
@@ -259,7 +265,7 @@ async def _record_stream_usage(
             if isinstance(event, ChatStreamEndEvent):
                 usage = event.usage
                 if usage_outbox is not None:
-                    with suppress(Exception):
+                    try:
                         usage_outbox.enqueue(
                             provider=provider,
                             model=model,
@@ -268,6 +274,11 @@ async def _record_stream_usage(
                             input_tokens=usage.input_tokens if usage is not None else None,
                             output_tokens=usage.output_tokens if usage is not None else None,
                             total_tokens=usage.total_tokens if usage is not None else None,
+                        )
+                    except Exception as error:
+                        logger.warning(
+                            "Usage export event could not be queued",
+                            extra={"error_type": type(error).__name__},
                         )
                 if usage_meter is not None:
                     try:
