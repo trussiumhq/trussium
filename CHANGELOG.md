@@ -2,6 +2,22 @@
 
 <!-- version list -->
 
+## v1.40.0 (2026-12-16)
+
+### Features
+
+- Track token usage provenance ([#543](https://github.com/trussiumhq/trussium/pull/543),
+  [`a9f6d83`](https://github.com/trussiumhq/trussium/commit/a9f6d83be072def23198b88d0d65baa4b2957b27))
+
+### Testing
+
+- Assert Ollama usage provenance ([#543](https://github.com/trussiumhq/trussium/pull/543),
+  [`a9f6d83`](https://github.com/trussiumhq/trussium/commit/a9f6d83be072def23198b88d0d65baa4b2957b27))
+
+- Cover usage provenance in runtime stream ([#543](https://github.com/trussiumhq/trussium/pull/543),
+  [`a9f6d83`](https://github.com/trussiumhq/trussium/commit/a9f6d83be072def23198b88d0d65baa4b2957b27))
+
+
 ## v1.39.3 (2026-12-16)
 
 ### Bug Fixes
