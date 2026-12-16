@@ -2,6 +2,21 @@
 
 <!-- version list -->
 
+## v1.42.0 (2026-12-16)
+
+### Features
+
+- Add FleetRegistry, load-aware node selection, and AdaptiveModelRouter
+  ([#554](https://github.com/trussiumhq/trussium/pull/554),
+  [`44d16c0`](https://github.com/trussiumhq/trussium/commit/44d16c02e377197adcf6069de2ece56b72dadecd))
+
+### Testing
+
+- **runtime**: Cover usage export auth retries
+  ([#551](https://github.com/trussiumhq/trussium/pull/551),
+  [`fbe8456`](https://github.com/trussiumhq/trussium/commit/fbe84560de227aba90f77a0c0e80f98f112a5aa8))
+
+
 ## v1.41.0 (2026-12-16)
 
 ### Bug Fixes
