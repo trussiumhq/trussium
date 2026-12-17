@@ -14,23 +14,27 @@ that an advertised node is trusted or that it has been authorized.
 ## Decision
 
 - Use optional mDNS/DNS-SD on the local link to advertise Trussium MCP Sandbox
-  nodes. The Sandbox advertises only a stable node ID, hostname, port, transport
-  scheme, and capability hints. It never publishes credentials, approval
-  secrets, or workspace paths.
+  nodes. The Sandbox advertises only a stable node ID, friendly hostname, a
+  unique resolvable DNS-SD endpoint hostname, port, transport scheme, and
+  bounded capability hints. The endpoint hostname can include a stable node-ID
+  suffix so duplicate friendly names can resolve without identity collisions.
+  It never publishes credentials, approval secrets, allowlists, or workspace
+  paths.
 - The Sandbox advertisement is disabled by default and can be scoped to one
   private interface. The Harness performs a bounded scan only after the user
   enables discovery and requests a scan; it also supports an optional interface
   address and preserves manual endpoint entry.
 - Treat every discovery record as untrusted. The user chooses a discovered node
-  and supplies its per-node bearer token and approval secret. Before saving a
-  discovered connection, the Harness authenticates `/node/info` and verifies
-  the returned node ID and hostname against the selected advertisement.
+  and supplies its per-node bearer token and approval secret. The Harness
+  connects to the DNS-SD endpoint hostname, authenticates `/node/info`, and
+  verifies the returned node ID and friendly hostname against the selected
+  advertisement before saving the connection.
 - Discovery does not register, authorize, select a run target, or dispatch a
   tool. A run remains bound to the user's explicit target and fails closed if
   that target becomes unavailable.
 - Use HTTPS for credentials and tool traffic when a trusted certificate is
-  configured and the Harness can validate the advertised hostname. Plain HTTP
-  over Wi-Fi is unencrypted; a spoofed advertisement can capture a bearer token
+  configured and the Harness can validate the DNS-SD endpoint hostname. Plain
+  HTTP over Wi-Fi is unencrypted; a spoofed advertisement can capture a bearer token
   before identity verification. The UI must require explicit acknowledgement
   before sending credentials over discovered HTTP, and documentation limits it
   to a trusted private LAN. mDNS provides neither authentication nor encryption.
