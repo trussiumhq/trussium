@@ -2,6 +2,21 @@
 
 <!-- version list -->
 
+## v1.43.1 (2026-12-17)
+
+### Bug Fixes
+
+- **ci**: Annotate pytest provider fixtures
+  ([#560](https://github.com/trussiumhq/trussium/pull/560),
+  [`49cd45e`](https://github.com/trussiumhq/trussium/commit/49cd45e788257f179bd39acc8e6c82e3a09fda4f))
+
+### Documentation
+
+- **architecture**: Record local-link fleet discovery
+  ([#560](https://github.com/trussiumhq/trussium/pull/560),
+  [`49cd45e`](https://github.com/trussiumhq/trussium/commit/49cd45e788257f179bd39acc8e6c82e3a09fda4f))
+
+
 ## v1.43.0 (2026-12-16)
 
 ### Documentation
