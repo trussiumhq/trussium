@@ -1100,7 +1100,8 @@ future milestones and require their own compatibility and operational reviews.
 - **Hub-and-Spoke Fleet Control**: `trussium.fleet.FleetRegistry` supports multi-node workstation registration and load/error-aware node selection, paired with `trussium-mcp-sandbox` (`/node/info`, `/metrics`, `SANDBOX_NODE_TOKEN`) and `trussium-agent-harness` (`/api/nodes`, persistent `fleet_nodes.json`, and Settings → Fleet UI).
 - **Adaptive Model Routing**: `trussium.fleet.AdaptiveModelRouter` tracks rolling model latency and error rates to select healthy fallbacks.
 - **Self-Hosted Observability**: `trussium-agent-harness` includes `docker-compose.observability.yml` (Prometheus + Tempo + Grafana) and `/metrics` endpoints.
-- **Next**: 1-click LAN/mDNS auto-discovery, outbound WebSocket NAT traversal for remote nodes, and wiring `FleetRegistry` / `AdaptiveModelRouter` directly into the live tool-execution loop.
+- **In progress**: opt-in, on-demand mDNS/DNS-SD discovery for Trussium MCP Sandbox nodes on the local link. Discovery advertises no credentials, does not connect or select a node automatically, and requires authenticated identity verification before registration. Manual endpoint entry remains available. This does not provide NAT traversal, cross-VLAN discovery, pairing codes, or cloud relay; independent-device Wi-Fi validation is tracked separately from deterministic CI tests.
+- **Deferred**: outbound relay/NAT traversal for nodes outside the local link. Revisit only with an explicit authenticated control-plane design and threat model.
 
 ---
 

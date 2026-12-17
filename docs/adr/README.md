@@ -51,6 +51,12 @@ Example:
 
 Numbers are never reused.
 
+## Recent decisions
+
+- [0046 — Local-link fleet discovery](0046-local-link-fleet-discovery.md):
+  opt-in mDNS/DNS-SD discovery, explicit authenticated connection, and local
+  network security boundaries.
+
 ---
 
 ## Template
