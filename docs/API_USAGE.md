@@ -57,6 +57,16 @@ Pass function `tools` on `POST /v1/chat/completions`, inspect `choices[0].messag
 when `finish_reason` is `"tool_call"`, and send results back with `role: "tool"` and
 `tool_call_id` (supporting both plain strings and multimodal text/image parts):
 
+The optional `tool_choice` field accepts `"auto"`, `"none"`, `"required"`, or a named
+function object such as `{"type":"function","name":"read_file"}`. A named choice
+must match one of the supplied tools and asks the configured provider to invoke that
+function before returning a normal answer. Provider/model support for tool calling is
+still required. A choice requests a tool call from the provider; it does not execute
+the tool itself. Callers should execute only a returned structured `tool_calls`
+entry and send its result back as a `role: "tool"` message. If a provider returns
+tool-shaped JSON as ordinary text, treat it as text unless the client has an
+explicit, validated compatibility parser.
+
 ```json
 {
   "model": "gpt-4.1-mini",
