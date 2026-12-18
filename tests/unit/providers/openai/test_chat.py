@@ -28,6 +28,7 @@ from trussium.capabilities.chat import (
     ChatStreamStartEvent,
     ChatTextContentPart,
     ChatToolCall,
+    ChatToolChoiceFunction,
     ChatToolDefinition,
     FinishReason,
 )
@@ -475,7 +476,7 @@ def test_named_tool_choice_is_forwarded_to_provider() -> None:
     request = ChatCompletionRequest(
         model="test-model",
         tools=[ChatToolDefinition(name="search_files")],
-        tool_choice={"type": "function", "name": "search_files"},
+        tool_choice=ChatToolChoiceFunction(name="search_files"),
         messages=[ChatMessage(role=ChatRole.USER, content="Search the workspace.")],
     )
 
