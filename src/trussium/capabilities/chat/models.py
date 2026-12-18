@@ -175,10 +175,9 @@ class ChatCompletionRequest(_ChatContract):
             return self
         if self.tools is None:
             raise ValueError("tool_choice requires tools")
-        if (
-            isinstance(self.tool_choice, ChatToolChoiceFunction)
-            and self.tool_choice.name not in {tool.name for tool in self.tools}
-        ):
+        if isinstance(self.tool_choice, ChatToolChoiceFunction) and self.tool_choice.name not in {
+            tool.name for tool in self.tools
+        }:
             raise ValueError("tool_choice function must name a supplied tool")
         return self
 
