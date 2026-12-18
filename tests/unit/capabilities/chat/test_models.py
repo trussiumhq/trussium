@@ -314,7 +314,7 @@ def test_chat_request_accepts_named_required_tool_choice() -> None:
     request = ChatCompletionRequest(
         model="trussium-default",
         tools=[ChatToolDefinition(name="search_files")],
-        tool_choice={"type": "function", "name": "search_files"},
+        tool_choice=ChatToolChoiceFunction(name="search_files"),
         messages=[ChatMessage(role=ChatRole.USER, content="Search for a file.")],
     )
 
@@ -326,7 +326,7 @@ def test_chat_request_rejects_tool_choice_without_a_matching_tool() -> None:
         ChatCompletionRequest(
             model="trussium-default",
             tools=[ChatToolDefinition(name="read_file")],
-            tool_choice={"type": "function", "name": "search_files"},
+            tool_choice=ChatToolChoiceFunction(name="search_files"),
             messages=[ChatMessage(role=ChatRole.USER, content="Search for a file.")],
         )
 
