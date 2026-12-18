@@ -98,6 +98,16 @@ class ChatToolDefinition(_ChatContract):
     strict: bool | None = None
 
 
+class ChatToolChoiceFunction(_ChatContract):
+    """Require the provider to call one named function from ``tools``."""
+
+    type: Literal["function"] = "function"
+    name: NonBlankString
+
+
+ChatToolChoice = Literal["auto", "none", "required"] | ChatToolChoiceFunction
+
+
 class ChatToolCall(_ChatContract):
     """A normalized tool invocation emitted by an assistant message."""
 
@@ -147,6 +157,7 @@ class ChatCompletionRequest(_ChatContract):
     model: NonBlankString
     messages: list[ChatMessage] = Field(min_length=1)
     tools: Annotated[list[ChatToolDefinition], Field(min_length=1)] | None = None
+    tool_choice: ChatToolChoice | None = None
     temperature: float | None = Field(
         default=None,
         ge=0,
@@ -157,6 +168,17 @@ class ChatCompletionRequest(_ChatContract):
         gt=0,
     )
     stream: bool = False
+
+    @model_validator(mode="after")
+    def validate_tool_choice(self) -> Self:
+        if self.tool_choice is None:
+            return self
+        if self.tools is None:
+            raise ValueError("tool_choice requires tools")
+        if isinstance(self.tool_choice, ChatToolChoiceFunction):
+            if self.tool_choice.name not in {tool.name for tool in self.tools}:
+                raise ValueError("tool_choice function must name a supplied tool")
+        return self
 
 
 class TokenUsage(_ChatContract):
