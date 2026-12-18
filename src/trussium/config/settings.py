@@ -348,7 +348,9 @@ class TimeoutSettings(BaseModel):
     provider_request_seconds: float = Field(
         default=180.0,
         gt=0,
-        description="Maximum duration of a non-streaming provider request, including slow local inference.",
+        description=(
+            "Maximum duration of a non-streaming provider request, including slow local inference."
+        ),
     )
 
     stream_idle_seconds: float = Field(
