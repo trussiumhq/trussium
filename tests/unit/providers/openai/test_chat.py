@@ -28,6 +28,7 @@ from trussium.capabilities.chat import (
     ChatStreamStartEvent,
     ChatTextContentPart,
     ChatToolCall,
+    ChatToolChoiceFunction,
     ChatToolDefinition,
     FinishReason,
 )
@@ -461,6 +462,31 @@ def test_tool_call_and_tool_result_round_trip() -> None:
             ],
         },
     ]
+
+
+def test_named_tool_choice_is_forwarded_to_provider() -> None:
+    response = FakeResponse(
+        id="resp-forced-tool",
+        model="test-model",
+        output_text="Tool selected.",
+        usage=FakeUsage(input_tokens=1, output_tokens=1, total_tokens=2),
+    )
+    resource = FakeResponsesResource(response=response)
+    adapter = create_adapter(resource)
+    request = ChatCompletionRequest(
+        model="test-model",
+        tools=[ChatToolDefinition(name="search_files")],
+        tool_choice=ChatToolChoiceFunction(name="search_files"),
+        messages=[ChatMessage(role=ChatRole.USER, content="Search the workspace.")],
+    )
+
+    asyncio.run(adapter.complete(request))
+
+    assert resource.last_request is not None
+    assert resource.last_request["tool_choice"] == {
+        "type": "function",
+        "name": "search_files",
+    }
 
 
 def test_stream_injects_active_trace_context_per_request() -> None:

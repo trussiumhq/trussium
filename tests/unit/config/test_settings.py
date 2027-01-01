@@ -26,7 +26,7 @@ def test_default_settings() -> None:
     assert settings.quota.requests == 0
     assert settings.quota.tokens == 0
     assert settings.authentication.identity_bindings == ()
-    assert settings.timeouts.provider_request_seconds == 60.0
+    assert settings.timeouts.provider_request_seconds == 180.0
     assert settings.timeouts.stream_idle_seconds == 30.0
     assert settings.readiness.dependency_checks_enabled is False
     assert settings.readiness.dependency_timeout_seconds == 1.0

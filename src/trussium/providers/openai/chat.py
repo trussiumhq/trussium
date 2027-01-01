@@ -42,6 +42,7 @@ from trussium.capabilities.chat import (
     ChatStreamStartEvent,
     ChatTextContentPart,
     ChatToolCall,
+    ChatToolChoiceFunction,
     ChatToolDefinition,
     FinishReason,
     TokenUsage,
@@ -103,6 +104,8 @@ class OpenAIChatCapability:
             }
             if request.tools is not None:
                 create_kwargs["tools"] = self._build_tools(request.tools)
+            if request.tool_choice is not None:
+                create_kwargs["tool_choice"] = self._build_tool_choice(request.tool_choice)
 
             response = await self._client.responses.create(**create_kwargs)
         except APIError as error:
@@ -129,6 +132,8 @@ class OpenAIChatCapability:
             }
             if request.tools is not None:
                 stream_kwargs["tools"] = self._build_tools(request.tools)
+            if request.tool_choice is not None:
+                stream_kwargs["tool_choice"] = self._build_tool_choice(request.tool_choice)
 
             stream = await self._client.responses.create(**stream_kwargs)
 
@@ -322,6 +327,12 @@ class OpenAIChatCapability:
                 item["description"] = tool.description
             result.append(item)
         return result
+
+    @staticmethod
+    def _build_tool_choice(choice: Any) -> Any:
+        if isinstance(choice, ChatToolChoiceFunction):
+            return {"type": "function", "name": choice.name}
+        return choice
 
     @staticmethod
     def _build_input(

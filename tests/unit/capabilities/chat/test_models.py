@@ -14,6 +14,7 @@ from trussium.capabilities.chat import (
     ChatStreamEvent,
     ChatTextContentPart,
     ChatToolCall,
+    ChatToolChoiceFunction,
     ChatToolDefinition,
     FinishReason,
     TokenUsage,
@@ -307,6 +308,34 @@ def test_chat_request_accepts_tool_definitions_and_tool_round_trip() -> None:
     assert request.messages[1].tool_calls is not None
     assert request.messages[1].tool_calls[0].id == "call_1"
     assert request.messages[2].tool_call_id == "call_1"
+
+
+def test_chat_request_accepts_named_required_tool_choice() -> None:
+    request = ChatCompletionRequest(
+        model="trussium-default",
+        tools=[ChatToolDefinition(name="search_files")],
+        tool_choice=ChatToolChoiceFunction(name="search_files"),
+        messages=[ChatMessage(role=ChatRole.USER, content="Search for a file.")],
+    )
+
+    assert request.tool_choice == ChatToolChoiceFunction(name="search_files")
+
+
+def test_chat_request_rejects_tool_choice_without_a_matching_tool() -> None:
+    with pytest.raises(ValidationError, match="tool_choice"):
+        ChatCompletionRequest(
+            model="trussium-default",
+            tools=[ChatToolDefinition(name="read_file")],
+            tool_choice=ChatToolChoiceFunction(name="search_files"),
+            messages=[ChatMessage(role=ChatRole.USER, content="Search for a file.")],
+        )
+
+    with pytest.raises(ValidationError, match="requires tools"):
+        ChatCompletionRequest(
+            model="trussium-default",
+            tool_choice="required",
+            messages=[ChatMessage(role=ChatRole.USER, content="Search for a file.")],
+        )
 
 
 @pytest.mark.parametrize(

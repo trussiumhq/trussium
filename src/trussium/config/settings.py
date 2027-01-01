@@ -346,9 +346,11 @@ class TimeoutSettings(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     provider_request_seconds: float = Field(
-        default=60.0,
+        default=180.0,
         gt=0,
-        description="Maximum duration of a non-streaming provider request.",
+        description=(
+            "Maximum duration of a non-streaming provider request, including slow local inference."
+        ),
     )
 
     stream_idle_seconds: float = Field(
