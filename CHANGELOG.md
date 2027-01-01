@@ -2,6 +2,60 @@
 
 <!-- version list -->
 
+## v1.43.2 (2027-01-01)
+
+### Bug Fixes
+
+- **chat**: Support named tool choice and longer provider deadlines (#565)
+  ([#566](https://github.com/trussiumhq/trussium/pull/566),
+  [`b8bcee2`](https://github.com/trussiumhq/trussium/commit/b8bcee22cf204a591eaedc1520b49bab33a8d07a))
+
+- **chat**: Support named tool choices ([#566](https://github.com/trussiumhq/trussium/pull/566),
+  [`b8bcee2`](https://github.com/trussiumhq/trussium/commit/b8bcee22cf204a591eaedc1520b49bab33a8d07a))
+
+- **runtime**: Allow longer local inference requests
+  ([#566](https://github.com/trussiumhq/trussium/pull/566),
+  [`b8bcee2`](https://github.com/trussiumhq/trussium/commit/b8bcee22cf204a591eaedc1520b49bab33a8d07a))
+
+### Chores
+
+- Refresh lockfile for mypy constraint ([#567](https://github.com/trussiumhq/trussium/pull/567),
+  [`4a34232`](https://github.com/trussiumhq/trussium/commit/4a34232377a6dd3e1a20e67158978db50f73dfe5))
+
+- **deps**: Bump actions/download-artifact from 4 to 8
+  ([#563](https://github.com/trussiumhq/trussium/pull/563),
+  [`babaeb9`](https://github.com/trussiumhq/trussium/commit/babaeb9a4a089739d618f8b2eb95502c8a5d893d))
+
+- **deps-dev**: Update mypy requirement ([#567](https://github.com/trussiumhq/trussium/pull/567),
+  [`4a34232`](https://github.com/trussiumhq/trussium/commit/4a34232377a6dd3e1a20e67158978db50f73dfe5))
+
+- **deps-dev**: Update mypy requirement from <2.4.2,>=1.17.0 to >=1.17.0,<2.5.1
+  ([#567](https://github.com/trussiumhq/trussium/pull/567),
+  [`4a34232`](https://github.com/trussiumhq/trussium/commit/4a34232377a6dd3e1a20e67158978db50f73dfe5))
+
+### Code Style
+
+- Apply formatter output ([#566](https://github.com/trussiumhq/trussium/pull/566),
+  [`b8bcee2`](https://github.com/trussiumhq/trussium/commit/b8bcee22cf204a591eaedc1520b49bab33a8d07a))
+
+- Fix Runtime quality checks ([#566](https://github.com/trussiumhq/trussium/pull/566),
+  [`b8bcee2`](https://github.com/trussiumhq/trussium/commit/b8bcee22cf204a591eaedc1520b49bab33a8d07a))
+
+### Documentation
+
+- Align fleet discovery roadmap and ADR ([#562](https://github.com/trussiumhq/trussium/pull/562),
+  [`cf61b6c`](https://github.com/trussiumhq/trussium/commit/cf61b6c052121016bf0f2e306809417dded3a6b7))
+
+### Testing
+
+- **chat**: Use typed named tool choice ([#566](https://github.com/trussiumhq/trussium/pull/566),
+  [`b8bcee2`](https://github.com/trussiumhq/trussium/commit/b8bcee22cf204a591eaedc1520b49bab33a8d07a))
+
+- **openai**: Use typed tool choice request
+  ([#566](https://github.com/trussiumhq/trussium/pull/566),
+  [`b8bcee2`](https://github.com/trussiumhq/trussium/commit/b8bcee22cf204a591eaedc1520b49bab33a8d07a))
+
+
 ## v1.43.1 (2026-12-17)
 
 ### Bug Fixes
